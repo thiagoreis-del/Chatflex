@@ -80,5 +80,14 @@
       "urgent": "Urgente: {{name}} está sem resposta.",
       "violated": "SLA violado: {{name}} continua sem resposta."
     }
+  },
+  "cancel": {
+    "title": "Cancelar empresa",
+    "description": "Ao cancelar, o acesso da empresa será encerrado. Essa ação pode ser revertida pelo administrador.",
+    "button": "Cancelar empresa",
+    "processing": "Cancelando…",
+    "confirmTitle": "Confirmar cancelamento",
+    "confirmDescription": "Tem certeza que deseja cancelar esta empresa? O acesso será encerrado imediatamente.",
+    "reason": "Cancelamento solicitado pelo administrador da empresa"
   }
 }

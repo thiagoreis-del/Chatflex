@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,9 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { LoadingState, PageHeader, QueryError } from "@/shared/components";
+import { ConfirmDialog, LoadingState, PageHeader, QueryError } from "@/shared/components";
 import { notifyError } from "@/shared/errors/handle-error";
+import { logout } from "@/shared/auth/auth-service";
 import { useSession } from "@/shared/auth/session-store";
+import { runCompanyStatusAction } from "@/modules/companies/api";
 import { ClosingMessageCard } from "../ClosingMessageCard";
 import { SlaSettingsCard } from "@/modules/sla/components/SlaSettingsCard";
 import {
@@ -27,7 +30,10 @@ const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 export function SettingsPage() {
   const { t } = useTranslation("settings");
   const qc = useQueryClient();
-  const companyId = String(useSession().user?.companyId ?? "");
+  const navigate = useNavigate();
+  const session = useSession();
+  const companyId = String(session.user?.companyId ?? "");
+  const [cancelOpen, setCancelOpen] = useState(false);
   const q = useQuery(businessHoursQuery(companyId));
   const [form, setForm] = useState<BusinessHoursSetting | null>(null);
 
@@ -40,6 +46,18 @@ export function SettingsPage() {
     onSuccess: () => {
       toast.success(t("saved"));
       void qc.invalidateQueries({ queryKey: ["settings", companyId] });
+    },
+    onError: notifyError,
+  });
+
+  const cancel = useMutation({
+    mutationFn: () =>
+      runCompanyStatusAction(companyId, "cancel", t("cancel.reason")),
+    onSuccess: async () => {
+      toast.success(t("cancel.done"));
+      setCancelOpen(false);
+      await logout(qc);
+      await navigate({ to: "/login" });
     },
     onError: notifyError,
   });
@@ -199,6 +217,31 @@ export function SettingsPage() {
       <SlaSettingsCard />
 
       <ClosingMessageCard />
+
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle className="text-base text-destructive">{t("cancel.title")}</CardTitle>
+          <CardDescription>{t("cancel.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            variant="destructive"
+            disabled={cancel.isPending}
+            onClick={() => setCancelOpen(true)}
+          >
+            {cancel.isPending ? t("cancel.processing") : t("cancel.button")}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <ConfirmDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title={t("cancel.confirmTitle")}
+        description={t("cancel.confirmDescription")}
+        confirmLabel={t("cancel.button")}
+        onConfirm={() => cancel.mutate()}
+      />
     </div>
   );
 }

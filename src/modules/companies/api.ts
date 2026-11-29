@@ -91,12 +91,7 @@ async function enrichCompanySummaries(data: Company[], signal: AbortSignal): Pro
   return data.map((c, i) => {
     const conns = whatsapps.filter((w) => String(w.companyId) === c.id);
     const u = usersResults[i];
-    const users =
-      u?.status === "fulfilled"
-        ? Array.isArray(u.value)
-          ? u.value
-          : (u.value?.users ?? [])
-        : null;
+    const users = u?.status === "fulfilled" ? (Array.isArray(u.value) ? u.value : (u.value?.users ?? [])) : null;
     return {
       ...c,
       connectionsCount: conns.length,
@@ -272,7 +267,9 @@ export async function updateCompany(
       ...(body.document !== undefined && { document: body.document }),
       ...(body.planId && { planId: Number(body.planId) }),
       ...(body.dueDate && { dueDate: body.dueDate }),
-      ...(body.status && { status: body.status !== "suspended" && body.status !== "cancelled" }),
+      ...(body.status !== undefined && {
+        status: body.status !== "suspended" && body.status !== "cancelled",
+      }),
     },
   });
   return fromBackendCompany(raw);
@@ -305,9 +302,20 @@ export async function runCompanyStatusAction(
     );
   }
   const active = action === "activate" || action === "reactivate";
+  const body: { id: number; status: boolean; dueDate?: string | null } = {
+    id: Number(companyId),
+    status: active,
+  };
+
+  // Ativação administrativa encerra o teste sem inventar uma cobrança:
+  // o vencimento permanece aberto até ser definido pelo responsável.
+  if (action === "activate" || action === "reactivate") {
+    body.dueDate = null;
+  }
+
   const raw = await apiRequest<BackendCompany>(realPath(companyId), {
     method: "PUT",
-    body: { id: Number(companyId), status: active },
+    body,
   });
   return fromBackendCompany(raw);
 }
