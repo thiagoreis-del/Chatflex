@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardCopy, ExternalLink, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +28,21 @@ function ReplyWorkspace({ user }: { user: AuthenticatedUser }) {
   const [copyStatus, setCopyStatus] = useState<"copied" | "copyFailed" | null>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const saved = useQuery(quickMessagesQuery(user.companyId, user.id));
+  const storageKey = `chatbotflex:marketplace:${user.companyId}:${user.id}`;
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey) || "{}") as { draft?: string };
+      if (stored.draft) setDraft(stored.draft);
+    } catch {
+      // Um rascunho inválido não impede o uso do módulo.
+    }
+  }, [storageKey]);
+
+  const saveDraft = () => {
+    localStorage.setItem(storageKey, JSON.stringify({ draft }));
+    setCopyStatus("copied");
+  };
 
   const insert = (text: string) => {
     setDraft((current) => (current.trim() ? `${current.trimEnd()}\n\n${text}` : text));
@@ -53,12 +68,17 @@ function ReplyWorkspace({ user }: { user: AuthenticatedUser }) {
         title={t("title")}
         description={t("description")}
         actions={
-          <Button asChild>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={saveDraft} disabled={!draft.trim()}>
+              Salvar rascunho
+            </Button>
+            <Button asChild>
             <a href={messengerUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-4" aria-hidden />
               {t("openMessenger")}
             </a>
           </Button>
+          </div>
         }
       />
 
@@ -79,7 +99,7 @@ function ReplyWorkspace({ user }: { user: AuthenticatedUser }) {
               aria-describedby="marketplace-reply-help"
             />
             <p id="marketplace-reply-help" className="text-sm text-muted-foreground">
-              {t("draft.help")}
+              Copie a resposta e abra a conversa original no Messenger para enviar com segurança.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

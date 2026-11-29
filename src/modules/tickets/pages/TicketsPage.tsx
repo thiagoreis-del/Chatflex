@@ -127,6 +127,7 @@ import { AudioRecorder } from "../components/AudioRecorder";
 import { ShareContactDialog, contactCardText } from "../components/ShareContactDialog";
 import { isDangerousFile } from "../audio-format";
 import { CloseTicketDialog } from "../components/CloseTicketDialog";
+import { ScheduleMessageDialog } from "../components/ScheduleMessageDialog";
 import { ForwardMessageDialog } from "../components/ForwardMessageDialog";
 import { useConnectivity } from "@/shared/connectivity/connectivity";
 import { closingMessageQuery } from "@/modules/settings/closing-message";
@@ -2472,6 +2473,7 @@ function Conversation({
             >
               <Zap className="size-4" />
             </Button>
+            <ScheduleMessageDialog ticket={ticket} />
             <Button
               type="button"
               disabled={send.isPending}

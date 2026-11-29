@@ -145,7 +145,7 @@ export function MemberAccessButton({
   const [open, setOpen] = useState(false);
   const m = useMutation({
     mutationFn: async () => {
-      const password = [REDACTED];
+      const password = generatePassword();
       await resetMemberPassword(member, password);
       return password;
     },
