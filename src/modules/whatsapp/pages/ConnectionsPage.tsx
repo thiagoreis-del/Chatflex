@@ -439,6 +439,29 @@ function ConnectionFormDialog({
             />
             {error && <p className="text-xs text-destructive">{t("form.nameRequired")}</p>}
           </div>
+            {!editing && (
+              <div className="space-y-2">
+                <Label htmlFor="wa-provider">
+                  Provedor de conexão
+                </Label>
+                <select
+                  id="wa-provider"
+                  className="w-full rounded-md border bg-background p-2 text-sm"
+                  value={data.provider ?? "beta"}
+                  onChange={(e) =>
+                    setData({
+                      ...data,
+                      provider: e.target.value === "wuzapi"
+                        ? "wuzapi"
+                        : "beta",
+                    })
+                  }
+                >
+                  <option value="beta">Baileys</option>
+                  <option value="wuzapi">WuzAPI (WhatsMeow)</option>
+                </select>
+              </div>
+            )}
           <div className="space-y-2">
             <Label htmlFor="wa-greet">{t("form.greeting")}</Label>
             <Textarea

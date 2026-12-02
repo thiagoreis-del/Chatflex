@@ -275,3 +275,16 @@ export const businessHoursEndpoints = {
   companySettingOne: (column: string) => `/companySettingOne/?column=${encodeURIComponent(column)}`,
   companySettings: "/companySettings/",
 } as const;
+
+
+/** Lembretes persistidos no servidor e entregues como notificações push. */
+export const reminderEndpoints = {
+  list: "/reminders",
+  dismiss: (id: number) => `/reminders/${id}/dismiss`,
+  remove: (id: number) => `/reminders/${id}`,
+} as const;
+
+export const pushEndpoints = {
+  publicKey: "/push/public-key",
+  subscriptions: "/push/subscriptions",
+} as const;

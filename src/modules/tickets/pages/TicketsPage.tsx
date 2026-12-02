@@ -1831,6 +1831,7 @@ function Conversation({
               <Undo2 className="size-4" />
             </Button>
           )}
+          <ScheduleMessageDialog ticket={ticket} />
           {ticket.status !== "closed" && (
             <Button
               size="sm"
@@ -2043,10 +2044,15 @@ function Conversation({
                                   className="size-3 text-muted-foreground"
                                   aria-label={t("messageStatus.delivered")}
                                 />
-                              ) : (
+                              ) : (m.ack ?? 0) >= 1 ? (
                                 <Check
                                   className="size-3 text-muted-foreground"
                                   aria-label={t("messageStatus.sent")}
+                                />
+                              ) : (
+                                <Clock
+                                  className="size-3 text-muted-foreground"
+                                  aria-label={t("messageStatus.pending")}
                                 />
                               ))}
                           </span>
@@ -2473,7 +2479,7 @@ function Conversation({
             >
               <Zap className="size-4" />
             </Button>
-            <ScheduleMessageDialog ticket={ticket} />
+
             <Button
               type="button"
               disabled={send.isPending}

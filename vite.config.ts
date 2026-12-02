@@ -24,7 +24,11 @@ export default defineConfig({
         filename: "sw.js",
         manifest: false, // manifesto servido de public/manifest.webmanifest
         workbox: {
-          navigateFallback: "/index.html",
+          importScripts: ["/push-worker.js"],
+          navigateFallback: null,
+          globDirectory: ".output/public",
+          swDest: ".output/public/sw.js",
+          globPatterns: ["**/*.{js,css,wasm,png,svg,ico,webmanifest}"],
           // Decodificador de áudio do Safari é grande e carregado só sob demanda.
           globIgnores: ["**/opus-*.js"],
           navigateFallbackDenylist: [/^\/~oauth/, /^\/api\//],
