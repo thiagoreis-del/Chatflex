@@ -351,9 +351,12 @@ export function TicketsPage() {
     () =>
       Array.from(
         new Map(
-          [...deduplicateActiveTickets(notGroup([...(openTickets ?? []), ...(pendingTickets ?? [])])), ...(groupTickets ?? [])].map(
-            (x) => [x.id, x],
-          ),
+          [
+            ...deduplicateActiveTickets(
+              notGroup([...(openTickets ?? []), ...(pendingTickets ?? [])]),
+            ),
+            ...(groupTickets ?? []),
+          ].map((x) => [x.id, x]),
         ).values(),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2436,116 +2439,117 @@ function Conversation({
           )}
           <div className="flex flex-wrap items-center gap-1 sm:gap-2 [&>button]:size-8 sm:[&>button]:size-10">
             <div className="flex shrink-0 items-center gap-1 sm:gap-2 [&>button]:size-8 sm:[&>button]:size-10">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t("composer.emoji")}
-              aria-pressed={emojiOpen}
-              onClick={() => setEmojiOpen((value) => !value)}
-            >
-              <Smile className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t("stickers.title")}
-              title={t("stickers.title")}
-              aria-pressed={stickersOpen}
-              onClick={() => setStickersOpen((v) => !v)}
-            >
-              <Sticker className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={isPrivate || send.isPending || sendGif.isPending}
-              className="w-auto px-1.5 text-[10px] font-bold sm:w-auto sm:px-2 sm:text-xs"
-              aria-label={t("gif.open")}
-              title={t("gif.open")}
-              onClick={() => setGifOpen(true)}
-            >
-              GIF
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={send.isPending}
-              aria-label={tq("picker.open")}
-              title={tq("picker.hint")}
-              onClick={() => setPickerOpen((o) => !o)}
-            >
-              <Zap className="size-4" />
-            </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t("composer.emoji")}
+                aria-pressed={emojiOpen}
+                onClick={() => setEmojiOpen((value) => !value)}
+              >
+                <Smile className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t("stickers.title")}
+                title={t("stickers.title")}
+                aria-pressed={stickersOpen}
+                onClick={() => setStickersOpen((v) => !v)}
+              >
+                <Sticker className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={isPrivate || send.isPending || sendGif.isPending}
+                className="w-auto px-1.5 text-[10px] font-bold sm:w-auto sm:px-2 sm:text-xs"
+                aria-label={t("gif.open")}
+                title={t("gif.open")}
+                onClick={() => setGifOpen(true)}
+              >
+                GIF
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={send.isPending}
+                aria-label={tq("picker.open")}
+                title={tq("picker.hint")}
+                onClick={() => setPickerOpen((o) => !o)}
+              >
+                <Zap className="size-4" />
+              </Button>
 
-            <Button
-              type="button"
-              disabled={send.isPending}
-              variant={isPrivate ? "secondary" : "ghost"}
-              size="icon"
-              aria-label={t("composer.privateNote")}
-              aria-pressed={isPrivate}
-              title={t("composer.privateNote")}
-              onClick={() => {
-                setIsPrivate((v) => !v);
-                setFiles([]);
-              }}
-            >
-              <Lock className="size-4" />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  disabled={isPrivate || send.isPending}
-                  aria-label={t("composer.attach")}
-                  title={t("composer.attach")}
-                >
-                  <Paperclip className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="top">
-                <DropdownMenuItem onSelect={() => galleryRef.current?.click()}>
-                  <ImageIcon className="size-4 text-primary" />
-                  {t("composer.attachGallery")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => cameraRef.current?.click()}>
-                  <Camera className="size-4 text-primary" />
-                  {t("composer.attachCamera")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
-                  <FileText className="size-4 text-primary" />
-                  {t("composer.attachDocument")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setShareOpen(true)}>
-                  <ContactIcon className="size-4 text-primary" />
-                  {t("composer.attachContact")}
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={locationPending} onSelect={sendCurrentLocation}>
-                  <MapPin className="size-4 text-primary" />
-                  {t(locationPending ? "composer.gettingLocation" : "composer.attachLocation")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <AudioRecorder
-              disabled={isPrivate || send.isPending || files.length > 0}
-              labels={{
-                start: t("audio.start"),
-                stop: t("audio.stop"),
-                cancel: t("audio.cancel"),
-                recording: t("audio.recording"),
-                unsupported: t("audio.unsupported"),
-              }}
-              onReady={(audio) => {
-                // Gravou e parou: envia direto, sem etapa de confirmação.
-                if (!send.isPending) send.mutate({ body: "", media: [audio], keepComposer: true });
-              }}
-              onError={(reason) => toast.error(t(`audio.errors.${reason}`))}
-            />
+              <Button
+                type="button"
+                disabled={send.isPending}
+                variant={isPrivate ? "secondary" : "ghost"}
+                size="icon"
+                aria-label={t("composer.privateNote")}
+                aria-pressed={isPrivate}
+                title={t("composer.privateNote")}
+                onClick={() => {
+                  setIsPrivate((v) => !v);
+                  setFiles([]);
+                }}
+              >
+                <Lock className="size-4" />
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    disabled={isPrivate || send.isPending}
+                    aria-label={t("composer.attach")}
+                    title={t("composer.attach")}
+                  >
+                    <Paperclip className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top">
+                  <DropdownMenuItem onSelect={() => galleryRef.current?.click()}>
+                    <ImageIcon className="size-4 text-primary" />
+                    {t("composer.attachGallery")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => cameraRef.current?.click()}>
+                    <Camera className="size-4 text-primary" />
+                    {t("composer.attachCamera")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
+                    <FileText className="size-4 text-primary" />
+                    {t("composer.attachDocument")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setShareOpen(true)}>
+                    <ContactIcon className="size-4 text-primary" />
+                    {t("composer.attachContact")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={locationPending} onSelect={sendCurrentLocation}>
+                    <MapPin className="size-4 text-primary" />
+                    {t(locationPending ? "composer.gettingLocation" : "composer.attachLocation")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <AudioRecorder
+                disabled={isPrivate || send.isPending || files.length > 0}
+                labels={{
+                  start: t("audio.start"),
+                  stop: t("audio.stop"),
+                  cancel: t("audio.cancel"),
+                  recording: t("audio.recording"),
+                  unsupported: t("audio.unsupported"),
+                }}
+                onReady={(audio) => {
+                  // Gravou e parou: envia direto, sem etapa de confirmação.
+                  if (!send.isPending)
+                    send.mutate({ body: "", media: [audio], keepComposer: true });
+                }}
+                onError={(reason) => toast.error(t(`audio.errors.${reason}`))}
+              />
             </div>
             {showPicker && (
               <QuickMessagePicker
