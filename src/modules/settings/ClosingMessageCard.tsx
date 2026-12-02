@@ -20,14 +20,16 @@ export function ClosingMessageCard() {
   const automatic = useQuery({
     queryKey: autoKey,
     enabled: !!companyId,
-    queryFn: ({ signal }) => apiRequest<{ enabled: boolean }>("/settings/end-of-day-close", { signal }),
+    queryFn: ({ signal }) =>
+      apiRequest<{ enabled: boolean }>("/settings/end-of-day-close", { signal }),
   });
   const [changing, setChanging] = useState(false);
   async function changeAutomatic(value: boolean) {
     setChanging(true);
     try {
       const saved = await apiRequest<{ enabled: boolean }>("/settings/end-of-day-close", {
-        method: "PUT", body: { enabled: value },
+        method: "PUT",
+        body: { enabled: value },
       });
       qc.setQueryData(autoKey, saved);
     } catch {
@@ -71,9 +73,17 @@ export function ClosingMessageCard() {
       </label>
       <label className="flex items-center justify-between gap-3 text-sm font-medium">
         ENCERRAMENTO AUTOMÁTICO FIM DO DIA
-        <Switch checked={automatic.data?.enabled === true} disabled={changing || !automatic.isSuccess || session.user?.role === "agent"} onCheckedChange={changeAutomatic} />
+        <Switch
+          checked={automatic.data?.enabled === true}
+          disabled={changing || !automatic.isSuccess || session.user?.role === "agent"}
+          onCheckedChange={changeAutomatic}
+        />
       </label>
-      <p className="text-xs text-muted-foreground">{automatic.isError ? "Falha ao consultar a configuração." : "Todos os dias às 18h de Brasília, encerra os atendimentos abertos e pendentes e envia o agradecimento salvo."}</p>
+      <p className="text-xs text-muted-foreground">
+        {automatic.isError
+          ? "Falha ao consultar a configuração."
+          : "Todos os dias às 18h de Brasília, encerra os atendimentos abertos e pendentes e envia o agradecimento salvo."}
+      </p>
       <Textarea
         rows={4}
         maxLength={1000}
