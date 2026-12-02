@@ -110,11 +110,12 @@ export function ScheduleMessageDialog({ ticket }: { ticket: Ticket }) {
         contadorEnvio: 0,
         assinar: true,
       };
-      if (editing && !canEdit) throw new Error("Somente administradores podem editar agendamentos.");
-      return apiRequest<Schedule>(
-        editing ? `/schedules/${editing.id}` : "/schedules",
-        { method: editing ? "PUT" : "POST", body: payload },
-      );
+      if (editing && !canEdit)
+        throw new Error("Somente administradores podem editar agendamentos.");
+      return apiRequest<Schedule>(editing ? `/schedules/${editing.id}` : "/schedules", {
+        method: editing ? "PUT" : "POST",
+        body: payload,
+      });
     },
     onSuccess: () => {
       toast.success(editing ? "Agendamento atualizado." : "Agendamento criado.");
@@ -188,20 +189,35 @@ export function ScheduleMessageDialog({ ticket }: { ticket: Ticket }) {
                   <li key={schedule.id} className="rounded-lg border p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs text-muted-foreground">{formatDate(schedule.sendAt)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(schedule.sendAt)}
+                        </p>
                         <p className="mt-1 whitespace-pre-wrap text-sm">{schedule.body}</p>
-                        <span className={sent ? "text-xs text-emerald-600" : "text-xs text-amber-600"}>
+                        <span
+                          className={sent ? "text-xs text-emerald-600" : "text-xs text-amber-600"}
+                        >
                           {sent ? "Enviado" : "Pendente"}
                         </span>
                       </div>
                       <div className="flex shrink-0 gap-1">
                         {!sent && canEdit && (
-                          <Button type="button" size="icon" variant="ghost" onClick={() => setEditing(schedule)}>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setEditing(schedule)}
+                          >
                             <Pencil className="size-4" />
                             <span className="sr-only">Editar</span>
                           </Button>
                         )}
-                        <Button type="button" size="icon" variant="ghost" onClick={() => confirmRemove(schedule)} disabled={remove.isPending}>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => confirmRemove(schedule)}
+                          disabled={remove.isPending}
+                        >
                           <Trash2 className="size-4" />
                           <span className="sr-only">Excluir</span>
                         </Button>
@@ -219,7 +235,9 @@ export function ScheduleMessageDialog({ ticket }: { ticket: Ticket }) {
         </section>
 
         <section className="space-y-4 border-t pt-4">
-          <h3 className="text-sm font-semibold">{editing ? "Editar agendamento" : "+ Novo agendamento"}</h3>
+          <h3 className="text-sm font-semibold">
+            {editing ? "Editar agendamento" : "+ Novo agendamento"}
+          </h3>
           <div className="space-y-2">
             <Label htmlFor="schedule-send-at">Data e hora</Label>
             <Input
@@ -244,19 +262,34 @@ export function ScheduleMessageDialog({ ticket }: { ticket: Ticket }) {
         </section>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>Fechar</Button>
-          <Button type="button" onClick={() => save.mutate()} disabled={save.isPending || !body.trim()}>
+          <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            Fechar
+          </Button>
+          <Button
+            type="button"
+            onClick={() => save.mutate()}
+            disabled={save.isPending || !body.trim()}
+          >
             {save.isPending ? "Salvando..." : editing ? "Salvar alteração" : "Agendar mensagem"}
           </Button>
         </DialogFooter>
       </DialogContent>
       <ConfirmDialog
         open={removeTarget !== null}
-        onOpenChange={(next) => { if (!next) setRemoveTarget(null); }}
+        onOpenChange={(next) => {
+          if (!next) setRemoveTarget(null);
+        }}
         title="Excluir agendamento?"
-        description={removeTarget ? `A mensagem agendada para ${formatDate(removeTarget.sendAt)} será excluída.` : ""}
+        description={
+          removeTarget
+            ? `A mensagem agendada para ${formatDate(removeTarget.sendAt)} será excluída.`
+            : ""
+        }
         confirmLabel="Excluir"
-        onConfirm={() => { if (removeTarget) remove.mutate(removeTarget.id); setRemoveTarget(null); }}
+        onConfirm={() => {
+          if (removeTarget) remove.mutate(removeTarget.id);
+          setRemoveTarget(null);
+        }}
       />
     </Dialog>
   );

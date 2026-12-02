@@ -5,8 +5,20 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { sessionStore } from "@/shared/auth/session-store";
 import { allCompanyUsersQuery } from "@/modules/users/api";
 import { createContact, updateContact } from "../api";
@@ -77,9 +89,13 @@ export function ContactFormDialog({
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
-    const found = !isGroup && normalized
-      ? existing.find((contact) => contact.id !== editing?.id && normalizeNumber(contact.number) === normalized)
-      : undefined;
+    const found =
+      !isGroup && normalized
+        ? existing.find(
+            (contact) =>
+              contact.id !== editing?.id && normalizeNumber(contact.number) === normalized,
+          )
+        : undefined;
     if (found) {
       setDuplicate(found);
       return;
@@ -92,30 +108,59 @@ export function ContactFormDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <form className="space-y-4" onSubmit={submit}>
-          <DialogHeader><DialogTitle>{editing ? t("edit") : t("new")}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{editing ? t("edit") : t("new")}</DialogTitle>
+          </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="ct-name">{t("form.name")}</Label>
-            <Input id="ct-name" value={data.name} aria-invalid={errors.name}
-              onChange={(event) => setData({ ...data, name: event.target.value })} />
+            <Input
+              id="ct-name"
+              value={data.name}
+              aria-invalid={errors.name}
+              onChange={(event) => setData({ ...data, name: event.target.value })}
+            />
             {errors.name && <p className="text-xs text-destructive">{t("form.nameRequired")}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="ct-number">{t("form.number")}</Label>
-            <Input id="ct-number" value={data.number} aria-invalid={errors.number}
-              onChange={(event) => { setData({ ...data, number: event.target.value }); setDuplicate(null); }}
+            <Input
+              id="ct-number"
+              value={data.number}
+              aria-invalid={errors.number}
+              onChange={(event) => {
+                setData({ ...data, number: event.target.value });
+                setDuplicate(null);
+              }}
               onBlur={() => {
                 if (isGroup) return;
                 const normalized = normalizeNumber(data.number);
                 if (normalized) setData((current) => ({ ...current, number: normalized }));
-              }} />
-            {isGroup ? <p className="text-xs text-muted-foreground">{t("form.numberGroupHint")}</p> :
-              errors.number && <p className="text-xs text-destructive">{data.number.trim() ? t("form.numberInvalid") : t("form.numberRequired")}</p>}
-            {duplicate && <p className="text-xs text-destructive">{t("form.duplicate", { name: duplicate.name })}</p>}
+              }}
+            />
+            {isGroup ? (
+              <p className="text-xs text-muted-foreground">{t("form.numberGroupHint")}</p>
+            ) : (
+              errors.number && (
+                <p className="text-xs text-destructive">
+                  {data.number.trim() ? t("form.numberInvalid") : t("form.numberRequired")}
+                </p>
+              )
+            )}
+            {duplicate && (
+              <p className="text-xs text-destructive">
+                {t("form.duplicate", { name: duplicate.name })}
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="ct-email">{t("form.email")}</Label>
-            <Input id="ct-email" type="email" value={data.email} aria-invalid={errors.email}
-              onChange={(event) => setData({ ...data, email: event.target.value })} />
+            <Input
+              id="ct-email"
+              type="email"
+              value={data.email}
+              aria-invalid={errors.email}
+              onChange={(event) => setData({ ...data, email: event.target.value })}
+            />
             {errors.email && <p className="text-xs text-destructive">{t("form.emailInvalid")}</p>}
           </div>
           {isAdmin && (
@@ -123,28 +168,52 @@ export function ContactFormDialog({
               <Label htmlFor="ct-owner">Atendente responsável</Label>
               <Select
                 value={data.defaultUserId == null ? "none" : String(data.defaultUserId)}
-                onValueChange={(value) => setData({ ...data, defaultUserId: value === "none" ? null : Number(value) })}
+                onValueChange={(value) =>
+                  setData({ ...data, defaultUserId: value === "none" ? null : Number(value) })
+                }
               >
-                <SelectTrigger id="ct-owner"><SelectValue placeholder="Sem atendente fixo" /></SelectTrigger>
+                <SelectTrigger id="ct-owner">
+                  <SelectValue placeholder="Sem atendente fixo" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sem atendente fixo</SelectItem>
-                  {activeUsers.map((user) => <SelectItem key={user.id} value={String(user.id)}>{user.name}</SelectItem>)}
+                  {activeUsers.map((user) => (
+                    <SelectItem key={user.id} value={String(user.id)}>
+                      {user.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-              {users.isError && <p className="text-xs text-destructive">Não foi possível carregar os atendentes.</p>}
+              {users.isError && (
+                <p className="text-xs text-destructive">Não foi possível carregar os atendentes.</p>
+              )}
             </div>
           )}
           <div className="space-y-2">
             <Label htmlFor="ct-tags">{t("form.tags")}</Label>
-            <Input id="ct-tags" value={tagsText} onChange={(event) => {
-              setTagsText(event.target.value);
-              setData({ ...data, tags: event.target.value.split(",").map((item) => item.trim()).filter(Boolean) });
-            }} />
+            <Input
+              id="ct-tags"
+              value={tagsText}
+              onChange={(event) => {
+                setTagsText(event.target.value);
+                setData({
+                  ...data,
+                  tags: event.target.value
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                });
+              }}
+            />
             <p className="text-xs text-muted-foreground">{t("form.tagsHint")}</p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>{t("actions.cancel")}</Button>
-            <Button type="submit" disabled={save.isPending}>{t("actions.save")}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t("actions.cancel")}
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {t("actions.save")}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
