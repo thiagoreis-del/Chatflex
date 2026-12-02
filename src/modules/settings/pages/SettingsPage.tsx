@@ -51,8 +51,7 @@ export function SettingsPage() {
   });
 
   const cancel = useMutation({
-    mutationFn: () =>
-      runCompanyStatusAction(companyId, "cancel", t("cancel.reason")),
+    mutationFn: () => runCompanyStatusAction(companyId, "cancel", t("cancel.reason")),
     onSuccess: async () => {
       toast.success(t("cancel.done"));
       setCancelOpen(false);
