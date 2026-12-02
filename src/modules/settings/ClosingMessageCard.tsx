@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/shared/auth/session-store";
+import { apiRequest } from "@/shared/api/client";
 import { closingMessageQuery, saveClosingMessage } from "./closing-message";
 
 /** Editor da mensagem de agradecimento padrão da empresa (somente administradores). */
@@ -15,6 +16,26 @@ export function ClosingMessageCard() {
   const session = useSession();
   const companyId = String(session.user?.companyId ?? "");
   const q = useQuery(closingMessageQuery(companyId));
+  const autoKey = ["company-end-of-day", companyId];
+  const automatic = useQuery({
+    queryKey: autoKey,
+    enabled: !!companyId,
+    queryFn: ({ signal }) => apiRequest<{ enabled: boolean }>("/settings/end-of-day-close", { signal }),
+  });
+  const [changing, setChanging] = useState(false);
+  async function changeAutomatic(value: boolean) {
+    setChanging(true);
+    try {
+      const saved = await apiRequest<{ enabled: boolean }>("/settings/end-of-day-close", {
+        method: "PUT", body: { enabled: value },
+      });
+      qc.setQueryData(autoKey, saved);
+    } catch {
+      toast.error("Falha ao salvar o encerramento automático.");
+    } finally {
+      setChanging(false);
+    }
+  }
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -48,6 +69,11 @@ export function ClosingMessageCard() {
         {t("closing.settingsToggle")}
         <Switch checked={enabled} onCheckedChange={setEnabled} />
       </label>
+      <label className="flex items-center justify-between gap-3 text-sm font-medium">
+        ENCERRAMENTO AUTOMÁTICO FIM DO DIA
+        <Switch checked={automatic.data?.enabled === true} disabled={changing || !automatic.isSuccess || session.user?.role === "agent"} onCheckedChange={changeAutomatic} />
+      </label>
+      <p className="text-xs text-muted-foreground">{automatic.isError ? "Falha ao consultar a configuração." : "Todos os dias às 18h de Brasília, encerra os atendimentos abertos e pendentes e envia o agradecimento salvo."}</p>
       <Textarea
         rows={4}
         maxLength={1000}
