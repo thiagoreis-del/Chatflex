@@ -276,7 +276,6 @@ export const businessHoursEndpoints = {
   companySettings: "/companySettings/",
 } as const;
 
-
 /** Lembretes persistidos no servidor e entregues como notificações push. */
 export const reminderEndpoints = {
   list: "/reminders",
