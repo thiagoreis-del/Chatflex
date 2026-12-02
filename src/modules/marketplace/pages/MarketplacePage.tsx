@@ -73,11 +73,11 @@ function ReplyWorkspace({ user }: { user: AuthenticatedUser }) {
               Salvar rascunho
             </Button>
             <Button asChild>
-            <a href={messengerUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="size-4" aria-hidden />
-              {t("openMessenger")}
-            </a>
-          </Button>
+              <a href={messengerUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="size-4" aria-hidden />
+                {t("openMessenger")}
+              </a>
+            </Button>
           </div>
         }
       />
