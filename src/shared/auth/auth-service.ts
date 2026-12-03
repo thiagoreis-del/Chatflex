@@ -1,6 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { apiRequest, refreshAccessToken, setUnauthorizedHandler } from "@/shared/api/client";
+import {
+  apiRequest,
+  refreshAccessToken,
+  setUnauthorizedHandler,
+  withSessionTransition,
+} from "@/shared/api/client";
 import { endpoints } from "@/shared/config/endpoints";
+import { ApiError } from "@/shared/api/errors";
 import { socketClient } from "@/shared/socket/socket-client";
 import { clearSession, sessionStore, setSessionUser } from "./session-store";
 import { tokenStore } from "./token-store";
@@ -14,15 +20,6 @@ function saveUser(user: AuthenticatedUser) {
     window.localStorage.setItem(USER_KEY, JSON.stringify(user));
   } catch {
     // Sem storage: segue só em memória.
-  }
-}
-
-function loadUser(): AuthenticatedUser | null {
-  try {
-    const raw = window.localStorage.getItem(USER_KEY);
-    return raw ? (JSON.parse(raw) as AuthenticatedUser) : null;
-  } catch {
-    return null;
   }
 }
 
@@ -55,7 +52,6 @@ export async function login(email: string, password: string) {
   });
   const token = res.accessToken ?? res.token;
   if (!token) throw new Error("Token ausente na resposta de login");
-  forgetPlatformSession();
   tokenStore.set(token);
   const user = normalizeUser(res.user);
   saveUser(user);
@@ -86,9 +82,8 @@ export function ensureSession(): Promise<boolean> {
             return false;
           }
         }
-        // O /auth/me do backend depende do cookie de renovação, que o navegador
-        // bloqueia entre domínios (responde 500). Usa o perfil salvo no login.
-        const user = loadUser() ?? (await fetchMe());
+        // A identidade vigente vem do servidor, nunca de preferências locais.
+        const user = await fetchMe();
         setSessionUser(user);
         socketClient.connect();
         return true;
@@ -105,9 +100,8 @@ export function ensureSession(): Promise<boolean> {
 
 export async function logout(queryClient: QueryClient) {
   await queryClient.cancelQueries();
-  forgetPlatformSession();
   try {
-    await apiRequest(endpoints.auth.logout, { method: "POST", skipRefresh: true });
+    await apiRequest(endpoints.auth.logout, { method: "DELETE", skipRefresh: true });
   } catch {
     // O estado local é limpo mesmo se o backend falhar.
   }
@@ -136,63 +130,31 @@ export function resetPassword(token: string, password: string) {
   });
 }
 
-/**
- * Sessão original do superadmin na plataforma, guardada ao entrar em uma empresa.
- * Somente em memória: nunca persistir credenciais em storage do navegador.
- */
-const PLATFORM_SESSION_KEY = "chatbotflex.platformSession";
-
-interface PlatformSession {
-  token: string;
-  user: AuthenticatedUser;
-}
-
-let platformSession: PlatformSession | null = null;
-
-function savePlatformSession() {
-  if (loadPlatformSession()) return; // Já há um acesso delegado em andamento.
-  const token = tokenStore.get();
-  const user = sessionStore.get().user;
-  if (!token || user?.role !== "superadmin" || user.impersonated) return;
-  platformSession = { token, user };
-}
-
-function loadPlatformSession(): PlatformSession | null {
-  return platformSession;
-}
-
-function forgetPlatformSession() {
-  platformSession = null;
-  try {
-    window.sessionStorage.removeItem(PLATFORM_SESSION_KEY);
-  } catch {
-    // Ignora falhas de storage.
-  }
-}
-
-// Remove credenciais legadas, mas nunca as lê nem as restaura de storage.
+// Apaga a chave antiga; nenhuma credencial é restaurada no navegador.
 try {
-  window.sessionStorage.removeItem(PLATFORM_SESSION_KEY);
+  window.sessionStorage.removeItem("chatbotflex.platformSession");
 } catch {
   /* SSR / storage bloqueado */
 }
 
-/** Superadmin: troca o token pelo acesso delegado à empresa (auditado no servidor). */
 export async function enterCompany(companyId: string) {
-  savePlatformSession();
-  const res = await apiRequest<LoginResponse>(endpoints.auth.enterCompany(companyId), {
-    method: "POST",
+  if (!(await refreshAccessToken())) throw new ApiError("unauthorized", 401);
+  await withSessionTransition(async () => {
+    const res = await apiRequest<LoginResponse>(endpoints.auth.enterCompany(companyId), {
+      method: "POST",
+      skipRefresh: true,
+    });
+    const user = normalizeUser(res.user);
+    if (user.role !== "company_admin" || !user.impersonated || user.companyId !== companyId) {
+      throw new Error("Resposta inválida para acesso à empresa");
+    }
+    applyDelegatedSession(res);
   });
-  await applyDelegatedSession(res);
 }
 
-/**
- * Encerra o acesso delegado e restaura o ambiente da plataforma.
- * Se o servidor não conseguir restaurar a sessão original, recupera a sessão
- * do superadmin guardada localmente — sem deslogar o usuário.
- */
 export async function exitCompany() {
-  try {
+  if (!(await refreshAccessToken())) throw new ApiError("unauthorized", 401);
+  await withSessionTransition(async () => {
     const res = await apiRequest<LoginResponse>(endpoints.auth.exitCompany, {
       method: "POST",
       skipRefresh: true,
@@ -201,27 +163,14 @@ export async function exitCompany() {
     if (user.role !== "superadmin" || user.impersonated) {
       throw new Error("Resposta não restaurou a sessão da plataforma");
     }
-    await applyDelegatedSession(res);
-    forgetPlatformSession();
-  } catch (error) {
-    if (!loadPlatformSession()) throw error;
-    await restorePlatformSession();
-  }
+    applyDelegatedSession(res);
+  });
 }
 
-/** Restaura a sessão original da plataforma guardada ao entrar na empresa. */
-export async function restorePlatformSession() {
-  const saved = loadPlatformSession();
-  if (!saved) throw new Error("Sessão da plataforma não disponível");
-  forgetPlatformSession();
-  socketClient.disconnect();
-  tokenStore.set(saved.token);
-  saveUser(saved.user);
-  setSessionUser(saved.user);
-  socketClient.connect();
-}
+// Alias para chamadas existentes. A restauração continua exclusivamente no servidor.
+export const restorePlatformSession = exitCompany;
 
-async function applyDelegatedSession(res: LoginResponse) {
+function applyDelegatedSession(res: LoginResponse) {
   const token = res.accessToken ?? res.token;
   if (!token) throw new Error("Token ausente na resposta");
   socketClient.disconnect();

@@ -9,6 +9,8 @@ import { env } from "@/shared/config/env";
 import { endpoints } from "@/shared/config/endpoints";
 import { tokenStore } from "@/shared/auth/token-store";
 import type { RefreshResponse } from "@/shared/auth/types";
+import { sessionStore } from "@/shared/auth/session-store";
+import { normalizeUser } from "@/shared/auth/normalize-user";
 import { apiStatusStore } from "./api-status";
 import { markApiReachable } from "@/shared/connectivity/connectivity";
 import { ApiError, kindFromStatus, type ApiErrorBody } from "./errors";
@@ -85,12 +87,32 @@ async function rawRequest<T>(path: string, opts: RequestOptions): Promise<T> {
 }
 
 let refreshPromise: Promise<boolean> | null = null;
+let sessionChanging = false;
+let sessionEpoch = 0;
+
+export async function withSessionTransition<T>(run: () => Promise<T>): Promise<T> {
+  if (sessionChanging) throw new ApiError("aborted", 0);
+  sessionChanging = true;
+  sessionEpoch += 1;
+  try {
+    await refreshPromise?.catch(() => false);
+    return await run();
+  } finally {
+    sessionEpoch += 1;
+    sessionChanging = false;
+  }
+}
+
+function checkEpoch(epoch: number) {
+  if (epoch !== sessionEpoch) throw new ApiError("aborted", 0);
+}
 
 /**
  * Renova o access token via cookie HttpOnly.
  * Retorna false se a sessão não puder ser renovada; lança ApiError("network") se o backend estiver fora.
  */
 export function refreshAccessToken(): Promise<boolean> {
+  if (sessionChanging) return Promise.resolve(false);
   if (!refreshPromise) {
     const genAtStart = tokenStore.generation();
     refreshPromise = (async () => {
@@ -103,6 +125,19 @@ export function refreshAccessToken(): Promise<boolean> {
         if (!token) {
           if (tokenStore.generation() === genAtStart) tokenStore.clear();
           return false;
+        }
+        if (tokenStore.generation() !== genAtStart) return false;
+        const current = sessionStore.get().user;
+        if (current && res.user) {
+          const refreshed = normalizeUser(res.user);
+          if (
+            current.id !== refreshed.id ||
+            current.companyId !== refreshed.companyId ||
+            current.role !== refreshed.role ||
+            current.impersonated !== refreshed.impersonated
+          ) {
+            return false;
+          }
         }
         tokenStore.set(token);
         return true;
@@ -131,18 +166,26 @@ function isExpiredToken(error: ApiError): boolean {
 }
 
 export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const epoch = sessionEpoch;
+  if (sessionChanging && !opts.skipRefresh) throw new ApiError("aborted", 0);
   const gen = tokenStore.generation();
+  const run = async () => {
+    const result = await rawRequest<T>(path, opts);
+    checkEpoch(epoch);
+    return result;
+  };
   try {
-    return await rawRequest<T>(path, opts);
+    return await run();
   } catch (error) {
+    checkEpoch(epoch);
     if (error instanceof ApiError && isExpiredToken(error) && !opts.skipRefresh) {
       if (tokenStore.generation() !== gen) {
-        // Token já trocado (entrada/saída de empresa): refaz com o token atual
-        // em vez de deslogar por uma falha do token antigo.
-        return rawRequest<T>(path, opts);
+        // Renovado no mesmo contexto; a troca de empresa é limitada pelo epoch.
+        return run();
       }
       const renewed = await refreshAccessToken().catch(() => false);
-      if (renewed) return rawRequest<T>(path, opts);
+      checkEpoch(epoch);
+      if (renewed) return run();
       unauthorizedHandler?.();
     }
     throw error;
@@ -204,14 +247,23 @@ function rawUpload<T>(path: string, form: FormData, opts: UploadOptions): Promis
 
 /** Envio multipart com progresso e cancelamento; renova o token uma vez se expirado. */
 export async function apiUpload<T>(path: string, form: FormData, opts: UploadOptions = {}) {
+  if (sessionChanging) throw new ApiError("aborted", 0);
+  const epoch = sessionEpoch;
+  const run = async () => {
+    const result = await rawUpload<T>(path, form, opts);
+    checkEpoch(epoch);
+    return result;
+  };
   const gen = tokenStore.generation();
   try {
-    return await rawUpload<T>(path, form, opts);
+    return await run();
   } catch (error) {
+    checkEpoch(epoch);
     if (error instanceof ApiError && isExpiredToken(error)) {
-      if (tokenStore.generation() !== gen) return rawUpload<T>(path, form, opts);
+      if (tokenStore.generation() !== gen) return run();
       const renewed = await refreshAccessToken().catch(() => false);
-      if (renewed) return rawUpload<T>(path, form, opts);
+      checkEpoch(epoch);
+      if (renewed) return run();
       unauthorizedHandler?.();
     }
     throw error;
@@ -223,6 +275,8 @@ export async function apiDownload(
   path: string,
   { mockBlob = false }: { mockBlob?: boolean } = {},
 ): Promise<{ blob: Blob; filename: string | null }> {
+  if (sessionChanging) throw new ApiError("aborted", 0);
+  const epoch = sessionEpoch;
   if (env.useMocks) {
     if (mockBlob) {
       const { mockRequest } = await import("@/mocks");
@@ -257,15 +311,19 @@ export async function apiDownload(
     }
     const cd = res.headers.get("Content-Disposition") ?? "";
     const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(cd);
-    return { blob: await res.blob(), filename: m?.[1] ? decodeURIComponent(m[1]) : null };
+    const blob = await res.blob();
+    checkEpoch(epoch);
+    return { blob, filename: m?.[1] ? decodeURIComponent(m[1]) : null };
   };
   const gen = tokenStore.generation();
   try {
     return await run();
   } catch (error) {
+    checkEpoch(epoch);
     if (error instanceof ApiError && isExpiredToken(error)) {
       if (tokenStore.generation() !== gen) return run();
       const renewed = await refreshAccessToken().catch(() => false);
+      checkEpoch(epoch);
       if (renewed) return run();
       unauthorizedHandler?.();
     }

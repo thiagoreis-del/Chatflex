@@ -32,6 +32,7 @@ export interface LoginResponse {
 export interface RefreshResponse {
   accessToken?: string;
   token?: string;
+  user?: unknown;
 }
 
 export type SessionStatus = "idle" | "loading" | "authenticated" | "unauthenticated";

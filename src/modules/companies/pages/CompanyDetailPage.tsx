@@ -298,6 +298,7 @@ export function CompanyDetailPage({ companyId }: { companyId: string }) {
   const handleEnter = async () => {
     setEntering(true);
     try {
+      await queryClient.cancelQueries();
       await enterCompany(companyId);
       queryClient.clear();
       await navigate({ to: "/app/atendimento" });
