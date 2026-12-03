@@ -224,8 +224,8 @@ function CatalogWorkspace({ companyId }: { companyId: string }) {
       <div>
         <h2 className="text-base font-semibold">Catálogo comercial</h2>
         <p className="text-sm text-muted-foreground">
-          Produtos e anúncios são isolados por empresa. A publicação Marketplace permanece
-          assistida até haver permissão oficial da Meta.
+          Produtos e anúncios são isolados por empresa. A publicação Marketplace permanece assistida
+          até haver permissão oficial da Meta.
         </p>
       </div>
 
@@ -263,17 +263,13 @@ function CatalogWorkspace({ companyId }: { companyId: string }) {
             {create.isPending ? "Salvando…" : "Cadastrar produto"}
           </Button>
           {create.isError && (
-            <p className="text-sm text-destructive">
-              Não foi possível cadastrar o produto.
-            </p>
+            <p className="text-sm text-destructive">Não foi possível cadastrar o produto.</p>
           )}
         </form>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <h3 className="mb-2 text-sm font-semibold">
-              Produtos ({products.data?.count ?? 0})
-            </h3>
+            <h3 className="mb-2 text-sm font-semibold">Produtos ({products.data?.count ?? 0})</h3>
             {products.isLoading ? (
               <p className="text-sm text-muted-foreground">Carregando…</p>
             ) : products.isError ? (
@@ -281,27 +277,18 @@ function CatalogWorkspace({ companyId }: { companyId: string }) {
             ) : products.data?.records.length ? (
               <ul className="space-y-2">
                 {products.data.records.slice(0, 8).map((product) => (
-                  <li
-                    key={product.id}
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
+                  <li key={product.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className="truncate">{product.name}</span>
-                    <span className="shrink-0 text-muted-foreground">
-                      estoque {product.stock}
-                    </span>
+                    <span className="shrink-0 text-muted-foreground">estoque {product.stock}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Nenhum produto cadastrado.
-              </p>
+              <p className="text-sm text-muted-foreground">Nenhum produto cadastrado.</p>
             )}
           </div>
           <div className="rounded-lg border p-3">
-            <h3 className="mb-2 text-sm font-semibold">
-              Anúncios ({listings.data?.count ?? 0})
-            </h3>
+            <h3 className="mb-2 text-sm font-semibold">Anúncios ({listings.data?.count ?? 0})</h3>
             {listings.isLoading ? (
               <p className="text-sm text-muted-foreground">Carregando…</p>
             ) : listings.isError ? (
@@ -309,21 +296,14 @@ function CatalogWorkspace({ companyId }: { companyId: string }) {
             ) : listings.data?.records.length ? (
               <ul className="space-y-2">
                 {listings.data.records.slice(0, 8).map((listing) => (
-                  <li
-                    key={listing.id}
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
+                  <li key={listing.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className="truncate">{listing.title}</span>
-                    <span className="shrink-0 text-muted-foreground">
-                      {listing.status}
-                    </span>
+                    <span className="shrink-0 text-muted-foreground">{listing.status}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Nenhum anúncio cadastrado.
-              </p>
+              <p className="text-sm text-muted-foreground">Nenhum anúncio cadastrado.</p>
             )}
           </div>
         </div>
