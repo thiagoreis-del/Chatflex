@@ -57,10 +57,14 @@ export async function mockRequest<T>(path: string, opts: RequestOptions): Promis
     }
     case endpoints.auth.refresh:
       if (!currentUser) throw new ApiError("unauthorized", 401);
-      return { accessToken: "mock-token" } as T;
+      return { accessToken: "mock-token", user: currentUser } as T;
     case endpoints.auth.me:
       if (!currentUser) throw new ApiError("unauthorized", 401);
       return currentUser as T;
+    case endpoints.auth.exitCompany:
+      if (!currentUser?.impersonated) throw new ApiError("unauthorized", 401);
+      currentUser = demoSuperadmin;
+      return { accessToken: "mock-token", user: currentUser } as T;
     case endpoints.auth.logout:
       currentUser = null;
       return undefined as T;
@@ -69,6 +73,17 @@ export async function mockRequest<T>(path: string, opts: RequestOptions): Promis
     case endpoints.auth.resetPassword:
       if (body["token"] === "expirado") throw new ApiError("validation", 422);
       return undefined as T;
+  }
+  const companyAccess = /^\/companies\/([^/]+)\/access-as-admin$/.exec(path);
+  if (companyAccess && opts.method === "POST") {
+    if (currentUser?.role !== "superadmin") throw new ApiError("forbidden", 403);
+    currentUser = {
+      ...demoCompanyUser,
+      role: "company_admin",
+      companyId: decodeURIComponent(companyAccess[1]),
+      impersonated: true,
+    };
+    return { accessToken: "mock-token", user: currentUser } as T;
   }
   if (path.startsWith("/platform/")) {
     if (currentUser?.role !== "superadmin") throw new ApiError("forbidden", 403);

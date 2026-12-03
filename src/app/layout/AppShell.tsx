@@ -46,6 +46,7 @@ import {
   LanguageSelector,
   ThemeToggle,
 } from "@/shared/components";
+import { isApiError } from "@/shared/api/errors";
 import { useSession } from "@/shared/auth/session-store";
 import { exitCompany, logout } from "@/shared/auth/auth-service";
 import { toast } from "sonner";
@@ -510,11 +511,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       await exitCompany();
       router.options.context.queryClient.clear();
       await navigate({ to: "/app/plataforma" });
-    } catch {
-      // Sem sessão da plataforma guardada (ex.: recarregou a página):
-      // encerra a sessão delegada com segurança e leva ao login.
-      toast.info(t("context.exitRelogin"));
-      await handleLogout();
+    } catch (error) {
+      if (isApiError(error) && error.kind === "unauthorized") {
+        toast.info(t("context.exitRelogin"));
+        await handleLogout();
+      } else {
+        toast.error(t("context.exitError", "Não foi possível sair da empresa. Tente novamente."));
+      }
     }
   };
 
