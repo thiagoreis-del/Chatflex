@@ -39,11 +39,8 @@ export const marketplaceListingsQuery = (companyId: string) =>
     staleTime: 30_000,
   });
 
-export const createMarketplaceProduct = (body: {
-  name: string;
-  price: string;
-  stock: number;
-}) => apiRequest<MarketplaceProduct>("/marketplace/products", { method: "POST", body });
+export const createMarketplaceProduct = (body: { name: string; price: string; stock: number }) =>
+  apiRequest<MarketplaceProduct>("/marketplace/products", { method: "POST", body });
 
 export const createMarketplaceListing = (body: {
   title: string;
