@@ -24,7 +24,7 @@ import { generatePassword, type AccessData } from "@/modules/users/access";
 import { deleteCompany, resetMemberPassword, runCompanyStatusAction } from "../api";
 import type { Company } from "../types";
 
-const isActive = (c: Company) => c.status !== "suspended" && c.status !== "cancelled";
+const isActive = (c: Company) => c.status === "active";
 
 /** Ativar/desativar e excluir empresa, com confirmação. */
 export function CompanyQuickActions({ company, compact }: { company: Company; compact?: boolean }) {
@@ -43,7 +43,7 @@ export function CompanyQuickActions({ company, compact }: { company: Company; co
     mutationFn: () =>
       runCompanyStatusAction(
         company.id,
-        active ? "suspend" : "activate",
+        active ? "suspend" : company.status === "overdue" ? "reactivate" : "activate",
         "Ação rápida do superadmin",
       ),
     onSuccess: async () => {
@@ -66,7 +66,7 @@ export function CompanyQuickActions({ company, compact }: { company: Company; co
   return (
     <>
       <Button
-        size={compact ? "icon" : size}
+        size={compact && active ? "icon" : size}
         variant={compact ? "ghost" : "outline"}
         disabled={toggle.isPending}
         onClick={() => setConfirm("toggle")}
@@ -78,7 +78,8 @@ export function CompanyQuickActions({ company, compact }: { company: Company; co
         ) : (
           <Power className="size-4" aria-hidden />
         )}
-        {!compact && (active ? t("companyAdmin.deactivate") : t("companyAdmin.activate"))}
+        {(!compact || !active) &&
+          (active ? t("companyAdmin.deactivate") : t("companyAdmin.activate"))}
       </Button>
       <Button
         size={compact ? "icon" : size}

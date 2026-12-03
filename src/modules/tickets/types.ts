@@ -37,6 +37,9 @@ export interface TicketTag {
 
 export interface Message {
   id: string;
+  /** Identificador do WhatsApp usado para idempotência. */
+  wid?: string | null;
+  messageId?: string | null;
   ticketId: number;
   body: string;
   fromMe: boolean;

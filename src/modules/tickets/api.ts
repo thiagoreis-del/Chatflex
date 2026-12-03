@@ -35,17 +35,58 @@ interface MessagesResponse {
  * borda entre duas páginas, por isso a chave é o id e a versão mais recente
  * recebida prevalece.
  */
+function whatsappMessageId(message: Message): string | null {
+  const direct = String(message.wid || message.messageId || "").trim();
+  if (direct) return direct;
+  try {
+    const parsed = message.dataJson ? JSON.parse(message.dataJson) : null;
+    return String(parsed?.key?.id || "").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function hasAttendant(message: Message): boolean {
+  if (message.ticket?.user?.id) return true;
+  try {
+    const parsed = message.dataJson ? JSON.parse(message.dataJson) : null;
+    return Boolean(parsed?.__sentByUserId || parsed?.__sentByUserName);
+  } catch {
+    return false;
+  }
+}
+
+function mergeDuplicateMessage(current: Message, incoming: Message): Message {
+  const currentScore = Number(current.ack ?? 0) * 10 + (hasAttendant(current) ? 1 : 0);
+  const incomingScore = Number(incoming.ack ?? 0) * 10 + (hasAttendant(incoming) ? 1 : 0);
+  const primary = incomingScore >= currentScore ? incoming : current;
+  const secondary = primary === incoming ? current : incoming;
+  const merged: Message = {
+    ...secondary,
+    ...primary,
+    ack: Math.max(Number(current.ack ?? 0), Number(incoming.ack ?? 0)),
+  };
+  const ticket = primary.ticket?.user ? primary.ticket : (secondary.ticket ?? primary.ticket);
+  const dataJson = hasAttendant(primary)
+    ? primary.dataJson
+    : (secondary.dataJson ?? primary.dataJson);
+  if (ticket !== undefined) merged.ticket = ticket;
+  if (dataJson !== undefined) merged.dataJson = dataJson;
+  return merged;
+}
+
 export function mergeMessagePages(pages: Message[][]): Message[] {
-  const byId = new Map<string, Message>();
+  const deduplicated = new Map<string, Message>();
   for (const page of pages) {
     for (const message of page) {
-      // Mensagens sem id (registros quebrados do backend) não podem derrubar
-      // a conversa inteira: são ignoradas na mesclagem.
       if (message?.id === undefined || message?.id === null) continue;
-      byId.set(String(message.id), message);
+      const providerId = whatsappMessageId(message);
+      const key = providerId ? `wid:${providerId}` : `id:${message.id}`;
+      const current = deduplicated.get(key);
+      deduplicated.set(key, current ? mergeDuplicateMessage(current, message) : message);
     }
   }
-  return [...byId.values()].sort((a, b) => {
+  return [...deduplicated.values()].sort((a, b) => {
     const byDate = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     return byDate || String(a.id).localeCompare(String(b.id));
   });

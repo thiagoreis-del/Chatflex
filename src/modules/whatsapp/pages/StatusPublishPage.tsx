@@ -39,6 +39,10 @@ const statusErrors = {
   ERR_STATUS_SCHEDULE_UNCONFIRMED: "status.agenda.unconfirmed",
   ERR_STATUS_SCHEDULE_CONFLICT: "status.agenda.conflict",
   ERR_STATUS_MISSED_TIME: "status.agenda.missedTime",
+  ERR_STATUS_SCHEDULE_UNAVAILABLE: "status.agenda.unavailable",
+  ERR_STATUS_REMOVAL_UNAVAILABLE: "status.dashboard.removeUnavailable",
+  ERR_STATUS_REMOVE_UNCONFIRMED: "status.dashboard.removeUnconfirmed",
+  ERR_STATUS_REMOVE_REJECTED: "status.dashboard.removeRejected",
 } as const;
 
 function errorLabel(code: string | null) {

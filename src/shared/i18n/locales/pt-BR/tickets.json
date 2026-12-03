@@ -29,7 +29,9 @@
     "queue": "Fila"
   },
   "noAttendant": "Sem atendente",
-  "contactProfile": { "open": "Abrir informações do contato" },
+  "contactProfile": {
+    "open": "Abrir informações do contato"
+  },
   "actions": {
     "editContact": "Editar contato",
     "accept": "Aceitar",
@@ -144,6 +146,7 @@
   },
   "privateBadge": "Nota interna · só a equipe vê",
   "messageStatus": {
+    "pending": "Aguardando confirmação",
     "sent": "Enviada",
     "delivered": "Entregue",
     "read": "Visualizada às {{time}}"
@@ -320,5 +323,44 @@
     "empty": "Nenhuma figurinha favorita. Use o menu da figurinha para adicionar.",
     "send": "Enviar figurinha",
     "sendFailed": "Não foi possível enviar a figurinha"
+  },
+  "scheduleAction": {
+    "button": "Agendar",
+    "dialogTitle": "Agendar mensagem ou lembrete",
+    "dialogDescription": "Escolha se a mensagem será enviada automaticamente ou se você quer receber um lembrete.",
+    "sendMode": "Enviar mensagem",
+    "reminderMode": "Criar lembrete",
+    "sendDescription": "A mensagem será enviada automaticamente nesta conversa no horário escolhido.",
+    "reminderDescription": "Você receberá um alerta neste horário. O lembrete também fica salvo nesta conversa.",
+    "dateTime": "Data e hora",
+    "message": "Mensagem",
+    "title": "Título do lembrete",
+    "note": "Observação (opcional)",
+    "messagePlaceholder": "Digite a mensagem que será enviada...",
+    "notePlaceholder": "Ex.: confirmar pagamento da cobrança",
+    "titlePlaceholder": "Ex.: Cobrar cliente",
+    "scheduleSend": "Agendar envio",
+    "saveReminder": "Salvar lembrete",
+    "scheduling": "Agendando...",
+    "savingReminder": "Salvando...",
+    "cancel": "Cancelar",
+    "emptyMessage": "Digite a mensagem que será enviada.",
+    "emptyTitle": "Informe um título para o lembrete.",
+    "futureDate": "Escolha uma data e hora futuras.",
+    "sendSuccess": "Mensagem agendada para envio.",
+    "reminderSuccess": "Lembrete salvo. Você receberá um alerta na hora marcada.",
+    "saveError": "Não foi possível salvar o agendamento.",
+    "removeSuccess": "Lembrete removido.",
+    "removeError": "Não foi possível remover o lembrete.",
+    "completeSuccess": "Lembrete concluído.",
+    "completeError": "Não foi possível concluir o lembrete.",
+    "reminders": "Lembretes desta conversa",
+    "noReminders": "Nenhum lembrete pendente para este contato.",
+    "due": "Lembrete vencido",
+    "complete": "Concluir lembrete",
+    "delete": "Excluir lembrete",
+    "loading": "Carregando lembretes...",
+    "listError": "Não foi possível carregar os lembretes.",
+    "reminderSavedWithoutPush": "Lembrete salvo, mas as notificações não estão habilitadas. Ative-as para receber o alerta no horário."
   }
 }

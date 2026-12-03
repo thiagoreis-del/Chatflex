@@ -1,10 +1,17 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -12,11 +19,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { sessionStore } from "@/shared/auth/session-store";
+import { allCompanyUsersQuery } from "@/modules/users/api";
 import { createContact, updateContact } from "../api";
 import { isValidNumber, normalizeNumber } from "../import";
 import type { Contact, ContactInput } from "../types";
 
-/** Formulário de criar/editar contato, usado em Contatos e no Atendimento. */
 export function ContactFormDialog({
   value,
   existing = [],
@@ -30,29 +38,38 @@ export function ContactFormDialog({
 }) {
   const { t } = useTranslation("contacts");
   const editing = value !== "new" ? value : null;
-  // Grupos não exigem número: renomear só precisa do nome.
+  const currentUser = sessionStore.get().user;
+  const isAdmin = currentUser?.role === "company_admin" || currentUser?.role === "superadmin";
+  const users = useQuery({ ...allCompanyUsersQuery(), enabled: isAdmin });
+  const activeUsers = (users.data ?? []).filter((user) => !user.blocked);
   const isGroup = editing?.isGroup === true;
   const [data, setData] = useState<ContactInput>({
     name: editing?.name ?? "",
     number: editing?.number ?? "",
     email: editing?.email ?? "",
     tags: editing?.tags ?? [],
+    ...(isAdmin ? { defaultUserId: editing?.defaultUserId ?? null } : {}),
   });
   const [tagsText, setTagsText] = useState((editing?.tags ?? []).join(", "));
   const [errors, setErrors] = useState({ name: false, number: false, email: false });
   const [duplicate, setDuplicate] = useState<Contact | null>(null);
 
+  const payload = (): ContactInput => {
+    if (isAdmin) return data;
+    const { defaultUserId: _forbidden, ...safe } = data;
+    return safe;
+  };
+
   const save = useMutation({
     mutationFn: () => {
-      if (!editing) return createContact(data);
-      // Grupo com número em branco: não envia número vazio (o backend rejeita);
-      // mantém o identificador atual do grupo ou omite o campo.
-      if (isGroup && !data.number.trim()) {
-        const { number: _omit, ...rest } = data;
+      const body = payload();
+      if (!editing) return createContact(body);
+      if (isGroup && !body.number.trim()) {
+        const { number: _omit, ...rest } = body;
         const keep = editing.number?.trim();
         return updateContact(editing.id, (keep ? { ...rest, number: keep } : rest) as ContactInput);
       }
-      return updateContact(editing.id, data);
+      return updateContact(editing.id, body);
     },
     onSuccess: () => {
       toast.success(t("toast.saved"));
@@ -62,8 +79,8 @@ export function ContactFormDialog({
     onError: () => toast.error(t("toast.error")),
   });
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
     const normalized = normalizeNumber(data.number);
     const next = {
       name: !data.name.trim(),
@@ -72,12 +89,15 @@ export function ContactFormDialog({
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
-    let dup: Contact | undefined;
-    if (!isGroup && normalized) {
-      dup = existing.find((c) => c.id !== editing?.id && normalizeNumber(c.number) === normalized);
-    }
-    if (dup) {
-      setDuplicate(dup);
+    const found =
+      !isGroup && normalized
+        ? existing.find(
+            (contact) =>
+              contact.id !== editing?.id && normalizeNumber(contact.number) === normalized,
+          )
+        : undefined;
+    if (found) {
+      setDuplicate(found);
       return;
     }
     setDuplicate(null);
@@ -85,7 +105,7 @@ export function ContactFormDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <form className="space-y-4" onSubmit={submit}>
           <DialogHeader>
@@ -97,7 +117,7 @@ export function ContactFormDialog({
               id="ct-name"
               value={data.name}
               aria-invalid={errors.name}
-              onChange={(e) => setData({ ...data, name: e.target.value })}
+              onChange={(event) => setData({ ...data, name: event.target.value })}
             />
             {errors.name && <p className="text-xs text-destructive">{t("form.nameRequired")}</p>}
           </div>
@@ -107,14 +127,14 @@ export function ContactFormDialog({
               id="ct-number"
               value={data.number}
               aria-invalid={errors.number}
-              onChange={(e) => {
-                setData({ ...data, number: e.target.value });
+              onChange={(event) => {
+                setData({ ...data, number: event.target.value });
                 setDuplicate(null);
               }}
               onBlur={() => {
-                if (isGroup) return; // não normaliza JID de grupo
-                const n = normalizeNumber(data.number);
-                if (n) setData((d) => ({ ...d, number: n }));
+                if (isGroup) return;
+                const normalized = normalizeNumber(data.number);
+                if (normalized) setData((current) => ({ ...current, number: normalized }));
               }}
             />
             {isGroup ? (
@@ -139,22 +159,48 @@ export function ContactFormDialog({
               type="email"
               value={data.email}
               aria-invalid={errors.email}
-              onChange={(e) => setData({ ...data, email: e.target.value })}
+              onChange={(event) => setData({ ...data, email: event.target.value })}
             />
             {errors.email && <p className="text-xs text-destructive">{t("form.emailInvalid")}</p>}
           </div>
+          {isAdmin && (
+            <div className="space-y-2">
+              <Label htmlFor="ct-owner">Atendente responsável</Label>
+              <Select
+                value={data.defaultUserId == null ? "none" : String(data.defaultUserId)}
+                onValueChange={(value) =>
+                  setData({ ...data, defaultUserId: value === "none" ? null : Number(value) })
+                }
+              >
+                <SelectTrigger id="ct-owner">
+                  <SelectValue placeholder="Sem atendente fixo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem atendente fixo</SelectItem>
+                  {activeUsers.map((user) => (
+                    <SelectItem key={user.id} value={String(user.id)}>
+                      {user.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {users.isError && (
+                <p className="text-xs text-destructive">Não foi possível carregar os atendentes.</p>
+              )}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="ct-tags">{t("form.tags")}</Label>
             <Input
               id="ct-tags"
               value={tagsText}
-              onChange={(e) => {
-                setTagsText(e.target.value);
+              onChange={(event) => {
+                setTagsText(event.target.value);
                 setData({
                   ...data,
-                  tags: e.target.value
+                  tags: event.target.value
                     .split(",")
-                    .map((s) => s.trim())
+                    .map((item) => item.trim())
                     .filter(Boolean),
                 });
               }}

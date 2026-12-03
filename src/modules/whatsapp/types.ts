@@ -19,6 +19,7 @@ export interface MetaOAuthStart {
 }
 
 export interface WhatsAppInput {
+  provider?: "beta" | "wuzapi";
   name: string;
   isDefault: boolean;
   greetingMessage: string;

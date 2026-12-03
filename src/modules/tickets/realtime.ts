@@ -62,11 +62,12 @@ export function useTicketsRealtime(status: TicketStatus) {
     const leaveNotif = socketClient.joinRoom("joinNotification", "leaveNotification");
     const invalidate = () => {
       void qc.invalidateQueries({ queryKey: [...ticketKeys.all, ...sessionCacheScope(), "list"] });
+      void qc.invalidateQueries({ queryKey: [...ticketKeys.all, "incoming"] });
       void qc.invalidateQueries({
         predicate: (query) =>
           query.queryKey[0] === ticketKeys.all[0] &&
           query.queryKey[1] === ticketKeys.all[1] &&
-          (query.queryKey.includes("incoming") || query.queryKey.includes("sla-active")),
+          query.queryKey.includes("sla-active"),
       });
     };
     const offTicket = socketClient.onCompany("ticket", (raw) => {
