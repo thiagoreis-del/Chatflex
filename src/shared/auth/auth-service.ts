@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { apiRequest, refreshAccessToken, setUnauthorizedHandler, withSessionTransition } from "@/shared/api/client";
 import { endpoints } from "@/shared/config/endpoints";
+import { ApiError } from "@/shared/api/errors";
 import { socketClient } from "@/shared/socket/socket-client";
 import { clearSession, sessionStore, setSessionUser } from "./session-store";
 import { tokenStore } from "./token-store";
@@ -132,6 +133,7 @@ try {
 }
 
 export async function enterCompany(companyId: string) {
+  if (!(await refreshAccessToken())) throw new ApiError("unauthorized", 401);
   await withSessionTransition(async () => {
     const res = await apiRequest<LoginResponse>(endpoints.auth.enterCompany(companyId), {
       method: "POST",
@@ -146,9 +148,7 @@ export async function enterCompany(companyId: string) {
 }
 
 export async function exitCompany() {
-  if (!tokenStore.get() && !(await refreshAccessToken())) {
-    throw new Error("Sessão expirada");
-  }
+  if (!(await refreshAccessToken())) throw new ApiError("unauthorized", 401);
   await withSessionTransition(async () => {
     const res = await apiRequest<LoginResponse>(endpoints.auth.exitCompany, {
       method: "POST",
