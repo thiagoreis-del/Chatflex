@@ -75,12 +75,13 @@ export async function mockRequest<T>(path: string, opts: RequestOptions): Promis
       return undefined as T;
   }
   const companyAccess = /^\/companies\/([^/]+)\/access-as-admin$/.exec(path);
-  if (companyAccess && opts.method === "POST") {
+  const companyKey = companyAccess?.[1];
+  if (companyKey && opts.method === "POST") {
     if (currentUser?.role !== "superadmin") throw new ApiError("forbidden", 403);
     currentUser = {
       ...demoCompanyUser,
       role: "company_admin",
-      companyId: decodeURIComponent(companyAccess[1]),
+      companyId: decodeURIComponent(companyKey),
       impersonated: true,
     };
     return { accessToken: "mock-token", user: currentUser } as T;
