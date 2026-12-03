@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardCopy, ExternalLink, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { quickMessagesQuery } from "@/modules/quick-messages/api";
+import {
+  createMarketplaceProduct,
+  marketplaceListingsQuery,
+  marketplaceProductsQuery,
+} from "@/modules/marketplace/api";
 import { filterQuickMessages } from "@/modules/quick-messages/components/QuickMessagePicker";
 import type { AuthenticatedUser } from "@/shared/auth/types";
 import { useSession } from "@/shared/auth/session-store";
@@ -187,5 +192,122 @@ function ReplyWorkspace({ user }: { user: AuthenticatedUser }) {
         </section>
       </div>
     </div>
+  );
+}
+
+function CatalogWorkspace({ companyId }: { companyId: string }) {
+  const queryClient = useQueryClient();
+  const products = useQuery(marketplaceProductsQuery(companyId));
+  const listings = useQuery(marketplaceListingsQuery(companyId));
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [stock, setStock] = useState("0");
+  const create = useMutation({
+    mutationFn: () =>
+      createMarketplaceProduct({
+        name: name.trim(),
+        price,
+        stock: Math.max(Number(stock) || 0, 0),
+      }),
+    onSuccess: async () => {
+      setName("");
+      setPrice("");
+      setStock("0");
+      await queryClient.invalidateQueries({
+        queryKey: ["marketplace", "products", companyId],
+      });
+    },
+  });
+
+  return (
+    <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+      <div>
+        <h2 className="text-base font-semibold">Catálogo comercial</h2>
+        <p className="text-sm text-muted-foreground">
+          Produtos e anúncios são isolados por empresa. A publicação Marketplace permanece assistida
+          até haver permissão oficial da Meta.
+        </p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+        <form
+          className="space-y-3 rounded-lg border p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (name.trim() && price) create.mutate();
+          }}
+        >
+          <h3 className="text-sm font-semibold">Novo produto</h3>
+          <Input
+            aria-label="Nome do produto"
+            placeholder="Nome do produto"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Input
+            aria-label="Preço do produto"
+            inputMode="decimal"
+            placeholder="Preço"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+          <Input
+            aria-label="Estoque do produto"
+            inputMode="numeric"
+            placeholder="Estoque"
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
+          />
+          <Button type="submit" disabled={create.isPending || !name.trim() || !price}>
+            <Plus className="size-4" aria-hidden />
+            {create.isPending ? "Salvando…" : "Cadastrar produto"}
+          </Button>
+          {create.isError && (
+            <p className="text-sm text-destructive">Não foi possível cadastrar o produto.</p>
+          )}
+        </form>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-lg border p-3">
+            <h3 className="mb-2 text-sm font-semibold">Produtos ({products.data?.count ?? 0})</h3>
+            {products.isLoading ? (
+              <p className="text-sm text-muted-foreground">Carregando…</p>
+            ) : products.isError ? (
+              <p className="text-sm text-destructive">Catálogo indisponível.</p>
+            ) : products.data?.records.length ? (
+              <ul className="space-y-2">
+                {products.data.records.slice(0, 8).map((product) => (
+                  <li key={product.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate">{product.name}</span>
+                    <span className="shrink-0 text-muted-foreground">estoque {product.stock}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">Nenhum produto cadastrado.</p>
+            )}
+          </div>
+          <div className="rounded-lg border p-3">
+            <h3 className="mb-2 text-sm font-semibold">Anúncios ({listings.data?.count ?? 0})</h3>
+            {listings.isLoading ? (
+              <p className="text-sm text-muted-foreground">Carregando…</p>
+            ) : listings.isError ? (
+              <p className="text-sm text-destructive">Anúncios indisponíveis.</p>
+            ) : listings.data?.records.length ? (
+              <ul className="space-y-2">
+                {listings.data.records.slice(0, 8).map((listing) => (
+                  <li key={listing.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate">{listing.title}</span>
+                    <span className="shrink-0 text-muted-foreground">{listing.status}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">Nenhum anúncio cadastrado.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
