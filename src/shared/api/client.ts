@@ -130,8 +130,12 @@ export function refreshAccessToken(): Promise<boolean> {
         const current = sessionStore.get().user;
         if (current && res.user) {
           const refreshed = normalizeUser(res.user);
-          if (current.id !== refreshed.id || current.companyId !== refreshed.companyId ||
-              current.role !== refreshed.role || current.impersonated !== refreshed.impersonated) {
+          if (
+            current.id !== refreshed.id ||
+            current.companyId !== refreshed.companyId ||
+            current.role !== refreshed.role ||
+            current.impersonated !== refreshed.impersonated
+          ) {
             return false;
           }
         }

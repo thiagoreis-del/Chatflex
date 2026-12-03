@@ -1,5 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { apiRequest, refreshAccessToken, setUnauthorizedHandler, withSessionTransition } from "@/shared/api/client";
+import {
+  apiRequest,
+  refreshAccessToken,
+  setUnauthorizedHandler,
+  withSessionTransition,
+} from "@/shared/api/client";
 import { endpoints } from "@/shared/config/endpoints";
 import { ApiError } from "@/shared/api/errors";
 import { socketClient } from "@/shared/socket/socket-client";
