@@ -195,7 +195,6 @@ function ReplyWorkspace({ user }: { user: AuthenticatedUser }) {
   );
 }
 
-
 function CatalogWorkspace({ companyId }: { companyId: string }) {
   const queryClient = useQueryClient();
   const products = useQuery(marketplaceProductsQuery(companyId));
@@ -204,16 +203,19 @@ function CatalogWorkspace({ companyId }: { companyId: string }) {
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("0");
   const create = useMutation({
-    mutationFn: () => createMarketplaceProduct({
-      name: name.trim(),
-      price,
-      stock: Math.max(Number(stock) || 0, 0),
-    }),
+    mutationFn: () =>
+      createMarketplaceProduct({
+        name: name.trim(),
+        price,
+        stock: Math.max(Number(stock) || 0, 0),
+      }),
     onSuccess: async () => {
       setName("");
       setPrice("");
       setStock("0");
-      await queryClient.invalidateQueries({ queryKey: ["marketplace", "products", companyId] });
+      await queryClient.invalidateQueries({
+        queryKey: ["marketplace", "products", companyId],
+      });
     },
   });
 
@@ -222,7 +224,8 @@ function CatalogWorkspace({ companyId }: { companyId: string }) {
       <div>
         <h2 className="text-base font-semibold">Catálogo comercial</h2>
         <p className="text-sm text-muted-foreground">
-          Produtos e anúncios são isolados por empresa. A publicação Marketplace permanece assistida até haver permissão oficial da Meta.
+          Produtos e anúncios são isolados por empresa. A publicação Marketplace permanece
+          assistida até haver permissão oficial da Meta.
         </p>
       </div>
 
@@ -235,42 +238,93 @@ function CatalogWorkspace({ companyId }: { companyId: string }) {
           }}
         >
           <h3 className="text-sm font-semibold">Novo produto</h3>
-          <Input aria-label="Nome do produto" placeholder="Nome do produto" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input aria-label="Preço do produto" inputMode="decimal" placeholder="Preço" value={price} onChange={(e) => setPrice(e.target.value)} />
-          <Input aria-label="Estoque do produto" inputMode="numeric" placeholder="Estoque" value={stock} onChange={(e) => setStock(e.target.value)} />
+          <Input
+            aria-label="Nome do produto"
+            placeholder="Nome do produto"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Input
+            aria-label="Preço do produto"
+            inputMode="decimal"
+            placeholder="Preço"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+          <Input
+            aria-label="Estoque do produto"
+            inputMode="numeric"
+            placeholder="Estoque"
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
+          />
           <Button type="submit" disabled={create.isPending || !name.trim() || !price}>
             <Plus className="size-4" aria-hidden />
             {create.isPending ? "Salvando…" : "Cadastrar produto"}
           </Button>
-          {create.isError && <p className="text-sm text-destructive">Não foi possível cadastrar o produto.</p>}
+          {create.isError && (
+            <p className="text-sm text-destructive">
+              Não foi possível cadastrar o produto.
+            </p>
+          )}
         </form>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <h3 className="mb-2 text-sm font-semibold">Produtos ({products.data?.count ?? 0})</h3>
-            {products.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : products.isError ? <p className="text-sm text-destructive">Catálogo indisponível.</p> : products.data?.records.length ? (
+            <h3 className="mb-2 text-sm font-semibold">
+              Produtos ({products.data?.count ?? 0})
+            </h3>
+            {products.isLoading ? (
+              <p className="text-sm text-muted-foreground">Carregando…</p>
+            ) : products.isError ? (
+              <p className="text-sm text-destructive">Catálogo indisponível.</p>
+            ) : products.data?.records.length ? (
               <ul className="space-y-2">
                 {products.data.records.slice(0, 8).map((product) => (
-                  <li key={product.id} className="flex items-center justify-between gap-2 text-sm">
+                  <li
+                    key={product.id}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
                     <span className="truncate">{product.name}</span>
-                    <span className="shrink-0 text-muted-foreground">estoque {product.stock}</span>
+                    <span className="shrink-0 text-muted-foreground">
+                      estoque {product.stock}
+                    </span>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">Nenhum produto cadastrado.</p>}
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Nenhum produto cadastrado.
+              </p>
+            )}
           </div>
           <div className="rounded-lg border p-3">
-            <h3 className="mb-2 text-sm font-semibold">Anúncios ({listings.data?.count ?? 0})</h3>
-            {listings.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : listings.isError ? <p className="text-sm text-destructive">Anúncios indisponíveis.</p> : listings.data?.records.length ? (
+            <h3 className="mb-2 text-sm font-semibold">
+              Anúncios ({listings.data?.count ?? 0})
+            </h3>
+            {listings.isLoading ? (
+              <p className="text-sm text-muted-foreground">Carregando…</p>
+            ) : listings.isError ? (
+              <p className="text-sm text-destructive">Anúncios indisponíveis.</p>
+            ) : listings.data?.records.length ? (
               <ul className="space-y-2">
                 {listings.data.records.slice(0, 8).map((listing) => (
-                  <li key={listing.id} className="flex items-center justify-between gap-2 text-sm">
+                  <li
+                    key={listing.id}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
                     <span className="truncate">{listing.title}</span>
-                    <span className="shrink-0 text-muted-foreground">{listing.status}</span>
+                    <span className="shrink-0 text-muted-foreground">
+                      {listing.status}
+                    </span>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">Nenhum anúncio cadastrado.</p>}
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Nenhum anúncio cadastrado.
+              </p>
+            )}
           </div>
         </div>
       </div>
