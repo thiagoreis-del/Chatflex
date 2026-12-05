@@ -71,6 +71,9 @@ while IFS= read -r file; do
 done < <(git diff --name-only HEAD)
 git diff --quiet --cached
 
+phase=RECURSOS
+free_kib=$(df -Pk "$ROOT" | awk 'NR == 2 { print $4 }')
+[[ "$free_kib" =~ ^[0-9]+$ && "$free_kib" -ge 3145728 ]]
 phase=BUILD
 stage=$(mktemp -d "$ROOT/.frontend-build.XXXXXXXX")
 git -c core.hooksPath=/dev/null worktree add --detach "$stage/source" "$RELEASE"
@@ -80,12 +83,12 @@ cmp -s "$ROOT/package.json" "$stage/source/package.json"
 cp -p -- "$ROOT/vite.config.ts" "$ROOT/package-lock.json" "$stage/source/"
 (
   cd "$stage/source"
-  npm ci --legacy-peer-deps --no-audit --no-fund
+  nice -n 10 npm ci --legacy-peer-deps --no-audit --no-fund
   VITE_API_URL=https://api.notasflex.com.br \
   VITE_SOCKET_URL=https://api.notasflex.com.br \
   VITE_APP_URL=https://chatbotflex.com.br \
   VITE_USE_MOCKS=false \
-  NITRO_PRESET=node-server npm run build
+  NITRO_PRESET=node-server nice -n 10 npm run build
 )
 [[ -f "$stage/source/.output/server/index.mjs" && -d "$stage/source/.output/public" ]]
 printf '{"commit":"%s"}\n' "$RELEASE" > "$stage/source/.output/public/deploy-version.json"
