@@ -12,7 +12,7 @@ export const endpoints = {
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
     me: "/auth/me",
-    enterCompany: (id: string) => `/companies/${encodeURIComponent(id)}/enter`,
+    enterCompany: (id: string) => `/companies/${encodeURIComponent(id)}/access-as-admin`,
     exitCompany: "/companies/exit",
   },
 } as const;
@@ -106,15 +106,14 @@ export const whatsappEndpoints = {
   /** Sem o campo `session` (credenciais Baileys), que é pesado e sensível. */
   status: (id: number) => `/whatsapp/${id}?session=0`,
   session: (id: number) => `/whatsappsession/${id}`,
-  metaOAuthStart: "/meta/oauth/start",
-  publishPhotoStatus: (id: number) => `/whatsapp/${id}/status`,
-  statusSchedules: (id: number) => `/whatsapp/${id}/status/schedules`,
-  statusSchedule: (id: number, scheduleId: string) =>
-    `/whatsapp/${id}/status/schedules/${encodeURIComponent(scheduleId)}`,
+  /** Capability check only; never uploads or publishes media. */
+  statusCapability: (id: number) => `/whatsapp/${id}/status/test-batch`,
+  /** Publication endpoint for the validated single-status contract. */
+  statusPublish: (id: number) => `/whatsapp/${id}/status`,
   statusDashboard: (id: number) => `/whatsapp/${id}/status/dashboard`,
   statusPhoto: (id: number, scheduleId: string) =>
-    `/whatsapp/${id}/status/schedules/${encodeURIComponent(scheduleId)}/photo`,
-  publishedStatus: (id: number, scheduleId: string) =>
+    `/whatsapp/${id}/status/schedules/${encodeURIComponent(scheduleId)}/published`,
+  statusRemove: (id: number, scheduleId: string) =>
     `/whatsapp/${id}/status/schedules/${encodeURIComponent(scheduleId)}/published`,
 } as const;
 
@@ -125,9 +124,6 @@ export const whatsappEndpoints = {
 export const contactEndpoints = {
   list: "/contacts",
   detail: (id: number) => `/contacts/${id}`,
-  refreshProfilePicture: (id: number) => `/contacts/${id}/profile-picture/refresh`,
-  photoBatch: "/contacts/profile-pictures/batch",
-  stopPhotoBatch: (id: string) => `/contacts/profile-pictures/batch/${encodeURIComponent(id)}/stop`,
 } as const;
 
 export const contactContracts = [
@@ -192,15 +188,16 @@ export const ticketEndpoints = {
   list: "/tickets",
   detail: (id: number) => `/tickets/${id}`,
   messages: (id: number) => `/messages/${id}`,
-  gif: (id: number) => `/messages/${id}/gif`,
   message: (messageId: string) => `/messages/${encodeURIComponent(messageId)}`,
   tagOptions: "/tags/list",
   ticketTag: (id: number, tagId: number) => `/ticket-tags/${id}/${tagId}`,
   ticketTags: (id: number) => `/ticket-tags/${id}`,
 } as const;
 
-export const gifEndpoints = {
-  search: "/gifs/search",
+/** Individual messages: verified ScheduleController, ScheduleServices and send queue. */
+export const scheduleEndpoints = {
+  list: "/schedules",
+  detail: (id: number) => `/schedules/${id}`,
 } as const;
 
 export const ticketContracts = [
@@ -274,16 +271,4 @@ export const businessHoursEndpoints = {
   schedules: (id: string) => `/companies/${encodeURIComponent(id)}/schedules`,
   companySettingOne: (column: string) => `/companySettingOne/?column=${encodeURIComponent(column)}`,
   companySettings: "/companySettings/",
-} as const;
-
-/** Lembretes persistidos no servidor e entregues como notificações push. */
-export const reminderEndpoints = {
-  list: "/reminders",
-  dismiss: (id: number) => `/reminders/${id}/dismiss`,
-  remove: (id: number) => `/reminders/${id}`,
-} as const;
-
-export const pushEndpoints = {
-  publicKey: "/push/public-key",
-  subscriptions: "/push/subscriptions",
 } as const;

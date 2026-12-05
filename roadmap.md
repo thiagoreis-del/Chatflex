@@ -1,5 +1,25 @@
 # Roadmap
 
+## Agendamento no atendimento — 05/12/2026
+
+- [x] Integrar listar, criar, editar e excluir agendamentos no cabeçalho usando `/schedules`, contrato individual comprovado no backend; `/schedules-message` é outro módulo legado.
+- [x] Validar datas, isolamento por sessão, 48 testes relacionados e fluxo isolado no computador/celular (criar, editar, excluir e reler); lint sem avisos, prévia sem erros e sem publicação em produção.
+- [ ] Confirmar envio programado com sessão real — depende de acesso autorizado ao backend externo.
+
+## Status ativos nas últimas 24 horas — 04/12/2026
+
+- [x] Exibir abaixo do formulário as fotos ativas da conexão selecionada, com legenda, data e tempo restante.
+- [x] Carregar fotos autenticadas e paginação; permitir remoção confirmada pelo contrato real do servidor.
+- [x] Validar contratos no backend, oito testes relacionados, tipos, lint e fluxo isolado de galeria/remoção no celular; prévia sem erros de execução.
+- [ ] Confirmar listagem, fotos e remoção com uma sessão real do backend — não executado nesta etapa; publicação não solicitada.
+
+## Validação da conexão Baileys — 01/12/2026
+
+- [x] Conferir no backend o commit `11aa062fd3d409a957cb70f5b49db164a02406dd`, já apontado por `main`, a versão fixa `[2, 3000, 1056670190]` em `socketOptions` e a origem exclusiva desta prévia, sem CORS genérico; origem externa não recebeu autorização no teste de preflight.
+- [x] Executar build automático, lint do novo teste e 244 testes do frontend; validar clicando em Reconectar que a API faz `POST /whatsappsession/:id`, sem DELETE, exclusão de sessão, alteração de banco ou mudança em WuzAPI/API Oficial.
+- [x] Deixar a versão preparada para publicação; nenhuma publicação foi feita.
+- [ ] Confirmar o emparelhamento e a reconexão em uma conta WhatsApp real — requer sessão autorizada e ação no aplicativo; não executado para não interferir nas conexões ativas.
+
 ## Busca unificada de atendimentos — 23/11/2026
 
 - [x] Pesquisar Atendendo, Aguardando e Grupos em conjunto quando houver ao menos 2 caracteres, mantendo Finalizados separado e os filtros atuais.
@@ -8,6 +28,20 @@
 - [x] Publicar na `main` do GitHub no commit `1145f28f59dd405dd0e9b2de9b1fd9b4c5fd30a6`, preservando GIF, figurinhas e o campo de mensagem ampliado.
 - [x] Confirmar deploy na VPS: workflow `Deploy VPS` concluído com sucesso; o bundle público de `/app/atendimento` consulta `open`, `pending` e grupos com ao menos 2 caracteres, exclui `closed` da busca conjunta e mantém o campo ampliado.
 - [ ] Confirmar a busca em uma sessão real do backend externo.
+
+## Campo de mensagem do atendimento — 22/11/2026
+
+- [x] Restaurar a largura do campo de texto: barra de ferramentas agrupada à esquerda, campo ocupando o espaço restante e enviar à direita, sem depender de contagem fixa de colunas.
+- [x] Validar em navegação isolada: campo com 1075 px em 1371 px e 319 px em 375 px (quebra para a própria linha no celular), enviar na mesma linha do campo.
+- [x] Publicar na `main` do GitHub no commit `ec8756e3a2ccccd14c6975e851743ddb9873e400`, preservando os recursos remotos de GIF e Status.
+- [x] Confirmar deploy na VPS: workflow `Deploy VPS` concluído com sucesso e o bundle público de `/app/atendimento` contém o layout flex, o campo `min-w-[10rem] flex-1` e os recursos de GIF/figurinhas.
+- [ ] Confirmar na tela de atendimento real — requer sessão autorizada do backend externo.
+
+## Identificação visual de leads de anúncios — 21/11/2026
+
+- [x] Adicionar selo na lista e origem com título no cabeçalho usando mensagens disponíveis, sem backend ou novas consultas.
+- [x] Validar 12 testes de identificação, atualização do cache e isolamento por empresa/usuário; compilação automática sem erros. Prévia redirecionou para indisponibilidade do serviço externo.
+- [ ] Confirmar em conversa real e publicar — requer sessão autorizada do backend externo e merge solicitado pelo usuário.
 
 ## Conversa aberta sem novas mensagens — 16/11/2026
 
