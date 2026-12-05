@@ -12,4 +12,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck
+      - run: bash -n scripts/deploy-frontend-vps.sh
+      - run: bun run test src/test/connection-qr-code.test.tsx
       - run: bun run build

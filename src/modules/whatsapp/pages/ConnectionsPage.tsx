@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { QRCodeSVG } from "qrcode.react";
+import { ConnectionQrCode } from "../components/ConnectionQrCode";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -536,16 +536,8 @@ function QrDialog({ id, onClose }: { id: number; onClose: () => void }) {
               {t("qr.connected")}
             </p>
           ) : qr ? (
-            <div className="rounded-xl bg-background p-3 ring-1 ring-border">
-              <QRCodeSVG
-                value={qr}
-                size={240}
-                level="L"
-                marginSize={2}
-                bgColor="#ffffff"
-                fgColor="#000000"
-                aria-label={t("qr.title")}
-              />
+            <div className="rounded-xl bg-white p-3 ring-1 ring-border">
+              <ConnectionQrCode value={qr} label={t("qr.title")} />
             </div>
           ) : error ? (
             <p className="max-w-64 text-sm text-destructive">

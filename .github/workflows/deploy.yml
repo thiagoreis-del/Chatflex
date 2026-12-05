@@ -1,11 +1,11 @@
 name: Deploy VPS
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: "SHA completo da main, aprovado e testado"
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -13,9 +13,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
     runs-on: ubuntu-latest
     steps:
-      - name: Atualizar frontend na VPS
+      - name: Publicar apenas o frontend na VPS
         uses: appleboy/ssh-action@v1.2.0
         env:
           RELEASE_SHA: ${{ github.sha }}
@@ -27,14 +28,16 @@ jobs:
           command_timeout: 15m
           envs: RELEASE_SHA
           script: |
-            set -e
+            set -eu
             cd /var/www/chatflex-frontend
-            git fetch origin main
-            git reset --hard "$RELEASE_SHA"
-            npm install --legacy-peer-deps
-            NITRO_PRESET=node-server npm run build
-            mkdir -p .output/public
-            printf '{"commit":"%s"}' "$RELEASE_SHA" > .output/public/deploy-version.json
-            pm2 reload chatflex-frontend
-            sleep 3
-            curl -fsS -o /dev/null http://localhost:3001 && echo "Deploy OK $RELEASE_SHA"
+            printf '%s' "$RELEASE_SHA" | grep -Eq '^[0-9a-f]{40}$'
+            case "$(git remote get-url origin)" in
+              git@github.com:thiagoreis-del/Chatflex.git|https://github.com/thiagoreis-del/Chatflex.git) ;;
+              *) echo ORIGEM_INESPERADA; exit 1 ;;
+            esac
+            GIT_TERMINAL_PROMPT=0 git fetch --no-tags origin refs/heads/main
+            test "$(git rev-parse FETCH_HEAD)" = "$RELEASE_SHA"
+            tmp=$(mktemp)
+            trap 'rm -f -- "$tmp"' EXIT
+            git show "$RELEASE_SHA:scripts/deploy-frontend-vps.sh" > "$tmp"
+            bash "$tmp" "$RELEASE_SHA"
