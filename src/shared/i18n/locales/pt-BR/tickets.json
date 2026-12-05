@@ -362,5 +362,37 @@
     "loading": "Carregando lembretes...",
     "listError": "Não foi possível carregar os lembretes.",
     "reminderSavedWithoutPush": "Lembrete salvo, mas as notificações não estão habilitadas. Ative-as para receber o alerta no horário."
+  },
+  "scheduling": {
+    "title": "Agendamentos",
+    "list": "Mensagens agendadas",
+    "empty": "Nenhuma mensagem agendada para este contato.",
+    "message": "Mensagem",
+    "date": "Data e hora",
+    "bodyRequired": "Informe a mensagem.",
+    "futureRequired": "Escolha uma data e hora futuras válidas.",
+    "create": "Agendar mensagem",
+    "save": "Salvar alterações",
+    "saving": "Salvando…",
+    "edit": "Editar agendamento",
+    "cancelEdit": "Cancelar edição",
+    "remove": "Excluir agendamento",
+    "removeTitle": "Excluir mensagem agendada?",
+    "removeDescription": "Esta ação remove a programação desta mensagem. O histórico do atendimento será preservado.",
+    "saved": "Agendamento salvo.",
+    "removed": "Agendamento excluído.",
+    "saveError": "Não foi possível concluir a operação. Atualize a lista e tente novamente.",
+    "loadError": "Não foi possível carregar os agendamentos.",
+    "unavailable": "Agendamento indisponível neste servidor.",
+    "forbidden": "Você não tem permissão para esta operação.",
+    "noConnection": "A conexão deste atendimento não foi informada pelo servidor.",
+    "retry": "Tentar novamente",
+    "status": {
+      "PENDENTE": "Pendente",
+      "AGENDADA": "Em processamento",
+      "ENVIADA": "Enviada",
+      "CANCELADA": "Cancelada",
+      "ERRO": "Erro no envio"
+    }
   }
 }
