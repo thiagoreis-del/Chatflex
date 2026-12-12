@@ -36,7 +36,7 @@ jobs:
           sha256sum frontend.tar.gz > SHA256SUMS
           echo "$REVISION" > REVISION
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && github.head_ref == 'release/chatbotflex-dc315db4-1212'
+        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8')
         with:
           name: chatbotflex-frontend-${{ github.event.pull_request.head.sha }}
           path: |
