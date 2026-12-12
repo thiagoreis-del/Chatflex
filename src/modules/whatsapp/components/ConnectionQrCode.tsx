@@ -8,7 +8,9 @@ export function ConnectionQrCode({ value, label }: { value: string; label: strin
   if (!raw) return null;
   if (/^data:/i.test(raw)) {
     if (raw.length > 1_048_576 || !pngDataUrl.test(raw)) return null;
-    return <img src={raw} alt={label} width={240} height={240} className="size-60 object-contain" />;
+    return (
+      <img src={raw} alt={label} width={240} height={240} className="size-60 object-contain" />
+    );
   }
   return (
     <QRCodeSVG
