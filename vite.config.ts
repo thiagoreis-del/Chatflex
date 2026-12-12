@@ -14,6 +14,11 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    preview: {
+      host: "0.0.0.0",
+      port: 3001,
+      allowedHosts: ["chatbotflex.com.br", "www.chatbotflex.com.br"],
+    },
     plugins: [
       // PWA com modo offline (pedido explícito). O registro do service worker
       // acontece apenas via src/shared/pwa/register-sw.ts, nunca em dev/preview.

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiRequest } from "@/shared/api/client";
 import { withQuery } from "@/shared/config/endpoints";
+import { scheduleSignature } from "../schedule-signature";
 import type { Ticket } from "../types";
 
 type Schedule = {
@@ -97,8 +98,7 @@ export function ScheduleMessageDialog({ ticket }: { ticket: Ticket }) {
         sendAt: date.toISOString(),
         contactId,
         ticketId: ticket.id,
-        userId: ticket.user?.id ?? null,
-        ticketUserId: ticket.user?.id ?? null,
+        ...scheduleSignature(session.user?.id, ticket.user?.id, Boolean(editing)),
         queueId: ticket.queue?.id ?? null,
         openTicket: "open",
         statusTicket: ticket.status,
@@ -108,7 +108,6 @@ export function ScheduleMessageDialog({ ticket }: { ticket: Ticket }) {
         enviarQuantasVezes: 1,
         tipoDias: 4,
         contadorEnvio: 0,
-        assinar: true,
       };
       if (editing && !canEdit)
         throw new Error("Somente administradores podem editar agendamentos.");

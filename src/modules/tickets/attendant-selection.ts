@@ -24,3 +24,20 @@ export function matchesAttendantFilter(
   if (!isAdmin) return false;
   return String(ticket.user?.id) === filter || (ticket.status === "pending" && !ticket.user);
 }
+
+/** O perfil em cache pode ter ID, mas não o nome. Nunca usa outro atendente. */
+export function resolveOwnSignatureName(
+  userId: number | null,
+  sessionName: string | undefined,
+  companyUsers: ReadonlyArray<{ id: number; name: string }>,
+  assignedUser: Pick<NonNullable<Ticket["user"]>, "id" | "name"> | null,
+): string | undefined {
+  const direct = sessionName?.trim();
+  if (direct) return direct;
+  if (!userId) return undefined;
+  return (
+    companyUsers.find((candidate) => Number(candidate.id) === userId)?.name?.trim() ||
+    (Number(assignedUser?.id) === userId ? assignedUser?.name?.trim() : undefined) ||
+    undefined
+  );
+}

@@ -7,6 +7,7 @@ import type { Message } from "../types";
 import { isAudioMedia } from "../audio-format";
 import { isDownloaded, markDownloaded } from "../downloaded-media";
 import { displayFileName, downloadFile, fileNameFromUrl } from "../media-file";
+import { resolveConversationMediaUrl } from "../conversation-media-url";
 import { VoiceNotePlayer } from "./VoiceNotePlayer";
 
 export function isImage(m: Pick<Message, "mediaType" | "mediaUrl">) {
@@ -36,8 +37,8 @@ export function MessageMedia({ message }: { message: Message }) {
   const { t } = useTranslation("tickets");
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [downloaded, setDownloaded] = useState(() => isDownloaded(message.mediaUrl ?? ""));
-  const url = message.mediaUrl;
+  const url = message.mediaUrl ? resolveConversationMediaUrl(message.mediaUrl) : null;
+  const [downloaded, setDownloaded] = useState(() => isDownloaded(url ?? ""));
   if (!url) return null;
 
   if (isImage(message)) {

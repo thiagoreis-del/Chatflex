@@ -3,13 +3,44 @@ on:
   pull_request:
   push:
     branches: [main]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck
+      - run: bun run test src/test/runtime-api.test.ts src/test/conversation-media-url.test.ts src/test/schedule-signature.test.ts src/test/signature-identity.test.ts
       - run: bun run build
+        env:
+          NITRO_PRESET: node-server
+          VITE_API_URL: runtime
+          VITE_SOCKET_URL: runtime
+      - name: Verificar e empacotar frontend Node
+        if: github.event_name == 'pull_request' && github.head_ref == 'release/chatbotflex-dc315db4-1212'
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test -s .output/server/index.mjs
+          test -s .output/public/sw.js
+          if grep -ralE 'qa-api\.notasflexcloud\.com\.br|preview\.notasflexcloud\.com\.br|staging-api\.chatbotflex\.com\.br' .output; then exit 1; fi
+          tar -czf frontend.tar.gz .output
+          sha256sum frontend.tar.gz > SHA256SUMS
+          echo "$REVISION" > REVISION
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && github.head_ref == 'release/chatbotflex-dc315db4-1212'
+        with:
+          name: chatbotflex-frontend-${{ github.event.pull_request.head.sha }}
+          path: |
+            frontend.tar.gz
+            SHA256SUMS
+            REVISION
+          if-no-files-found: error
