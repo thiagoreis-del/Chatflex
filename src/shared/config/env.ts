@@ -26,8 +26,16 @@ function defaultApiUrl(): string {
 }
 
 export const env = {
-  apiUrl: trimSlash(import.meta.env.VITE_API_URL === "runtime" ? defaultApiUrl() : (import.meta.env.VITE_API_URL ?? "https://api.notasflex.com.br")),
-  socketUrl: trimSlash(import.meta.env.VITE_SOCKET_URL === "runtime" ? defaultApiUrl() : (import.meta.env.VITE_SOCKET_URL ?? "https://api.notasflex.com.br")),
+  apiUrl: trimSlash(
+    import.meta.env.VITE_API_URL === "runtime"
+      ? defaultApiUrl()
+      : (import.meta.env.VITE_API_URL ?? "https://api.notasflex.com.br"),
+  ),
+  socketUrl: trimSlash(
+    import.meta.env.VITE_SOCKET_URL === "runtime"
+      ? defaultApiUrl()
+      : (import.meta.env.VITE_SOCKET_URL ?? "https://api.notasflex.com.br"),
+  ),
   appName: import.meta.env.VITE_APP_NAME ?? "ChatbotFlex",
   appUrl: trimSlash(import.meta.env.VITE_APP_URL ?? "https://chatbotflex.com.br"),
   /** Mocks somente quando explicitamente "true". Nunca há fallback automático. */
