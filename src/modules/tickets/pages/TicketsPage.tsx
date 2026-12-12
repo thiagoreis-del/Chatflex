@@ -103,6 +103,7 @@ import { allCompanyUsersQuery } from "@/modules/users/api";
 import {
   matchesAttendantFilter,
   outgoingMessageAttendant,
+  resolveOwnSignatureName,
   selectedReplyUserId,
 } from "../attendant-selection";
 import { shouldAutoAssignOnSend } from "../auto-assign";
@@ -1001,7 +1002,9 @@ function Conversation({
   const replyAs =
     isAdmin && replyAsId ? companyUsers.data?.find((u) => u.id === replyAsId) : undefined;
   const senderId = replyAs?.id ?? myId;
-  const senderName = (replyAs?.name ?? session.user?.name)?.trim();
+  const senderName = replyAs
+    ? replyAs.name.trim()
+    : resolveOwnSignatureName(myId, session.user?.name, companyUsers.data ?? [], ticket.user);
   const msgFallback = useFallbackInterval();
   useMessagesRealtime(ticket.id);
   const messages = useQuery({
