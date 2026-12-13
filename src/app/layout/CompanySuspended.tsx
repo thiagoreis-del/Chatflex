@@ -15,7 +15,8 @@ export function trialDaysLeft(due?: string | null, now = Date.now()) {
 export function getCompanyAccess(user?: CompanyAccessContext | null, now = Date.now()) {
   const daysLeft = trialDaysLeft(user?.companyDueDate, now);
   const inCompany = Boolean(user && (user.role !== "superadmin" || user.impersonated));
-  const blocked = inCompany && (user?.companyActive === false || (daysLeft !== null && daysLeft < 0));
+  const blocked =
+    inCompany && (user?.companyActive === false || (daysLeft !== null && daysLeft < 0));
   return {
     blocked,
     // This is only an exit action. The API still verifies and restores the
@@ -29,7 +30,7 @@ export function CompanySuspended({
   onExit,
 }: {
   onLogout: () => void;
-  onExit?: () => void;
+  onExit?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   return (
