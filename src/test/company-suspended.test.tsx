@@ -25,7 +25,9 @@ describe("gestão da plataforma em empresa suspensa", () => {
 
   it("mantém a gestão da plataforma e a operação da empresa ativa", () => {
     expect(getCompanyAccess({ role: "superadmin", companyActive: false }, now).blocked).toBe(false);
-    expect(getCompanyAccess({ role: "company_admin", companyActive: true }, now).blocked).toBe(false);
+    expect(getCompanyAccess({ role: "company_admin", companyActive: true }, now).blocked).toBe(
+      false,
+    );
   });
 
   it("só dispara a ação de retorno se estiver disponível", () => {
