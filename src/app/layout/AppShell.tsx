@@ -56,6 +56,7 @@ import { AdminAlerts } from "@/modules/tickets/components/AdminAlerts";
 import { SlaWatcher } from "@/modules/sla/components/SlaWatcher";
 import { connectionsQuery } from "@/modules/whatsapp/api";
 import { internalConversationsQuery } from "@/modules/internal-chat/api";
+import { CompanySuspended, getCompanyAccess, trialDaysLeft } from "./CompanySuspended";
 
 const soonModules = [{ key: "reports", icon: BarChart3, iconClass: "text-pink-400" }] as const;
 
@@ -418,11 +419,6 @@ function SidebarBody({
   );
 }
 
-function trialDaysLeft(due?: string | null) {
-  if (!due) return null;
-  return Math.ceil((new Date(due).getTime() - Date.now()) / 86400000);
-}
-
 function TrialNotice() {
   const { t } = useTranslation();
   const { user } = useSession();
@@ -439,21 +435,6 @@ function TrialNotice() {
   );
 }
 
-function TrialBlocked({ onLogout }: { onLogout: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="grid min-h-screen place-items-center p-6">
-      <div className="max-w-md space-y-4 rounded-xl border bg-card p-8 text-center shadow-sm">
-        <h1 className="text-xl font-bold">{t("trial.blockedTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{t("trial.blockedText")}</p>
-        <Button variant="outline" onClick={onLogout}>
-          {t("trial.logout")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { user } = useSession();
@@ -465,7 +446,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return window.localStorage.getItem(DESKTOP_MENU_STORAGE_KEY) !== "false";
   });
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const canViewConnections = can(user, "module.connections");
+  const { blocked, canReturnToPlatform } = getCompanyAccess(user);
+  const canViewConnections = !blocked && can(user, "module.connections");
   const connectionList = useQuery({
     ...connectionsQuery(),
     enabled: canViewConnections,
@@ -482,7 +464,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const companyId = String(user?.companyId ?? "");
   const internalConversations = useQuery({
     ...internalConversationsQuery(companyId),
-    enabled: Boolean(user && companyId),
+    enabled: !blocked && Boolean(user && companyId),
     refetchInterval: 15_000,
     refetchIntervalInBackground: false,
   });
@@ -518,13 +500,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
-  const left = trialDaysLeft(user?.companyDueDate);
-  if (
-    user &&
-    user.role !== "superadmin" &&
-    (user.companyActive === false || (left !== null && left < 0))
-  )
-    return <TrialBlocked onLogout={() => void handleLogout()} />;
+  if (blocked) {
+    return (
+      <CompanySuspended
+        onLogout={() => void handleLogout()}
+        onExit={canReturnToPlatform ? () => void handleExit() : undefined}
+      />
+    );
+  }
 
   const initials = (user?.name ?? "?")
     .split(" ")
