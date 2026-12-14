@@ -71,6 +71,17 @@ export const createUser = (body: CompanyUserInput) =>
   apiRequest<CompanyUser>(ep.list, { method: "POST", body });
 export const updateUser = (id: number, body: CompanyUserInput) =>
   apiRequest<CompanyUser>(ep.detail(id), { method: "PUT", body });
+type UserGroupVisibility = { id: number; allowGroup: boolean };
+
+export const getUserGroupVisibility = (id: number) =>
+  apiRequest<UserGroupVisibility>(ep.detail(id) + "/group-visibility");
+
+export const updateUserGroupVisibility = (id: number, allowGroup: boolean) =>
+  apiRequest<UserGroupVisibility>(ep.detail(id) + "/group-visibility", {
+    method: "PUT",
+    body: { allowGroup },
+  });
+
 export const deleteUser = (id: number) => apiRequest<void>(ep.detail(id), { method: "DELETE" });
 
 /** Bloqueio/desbloqueio: envia `blocked` no update (contrato pendente no backend). */
