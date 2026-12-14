@@ -24,7 +24,7 @@ jobs:
           VITE_API_URL: runtime
           VITE_SOCKET_URL: runtime
       - name: Verificar e empacotar frontend Node
-        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/mostrar-autor-agendamento')
         env:
           REVISION: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -36,7 +36,7 @@ jobs:
           sha256sum frontend.tar.gz > SHA256SUMS
           echo "$REVISION" > REVISION
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/mostrar-autor-agendamento')
         with:
           name: chatbotflex-frontend-${{ github.event.pull_request.head.sha }}
           path: |
