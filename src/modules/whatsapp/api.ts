@@ -41,6 +41,11 @@ export const createConnection = (body: WhatsAppInput) =>
   apiRequest<WhatsAppConnection>(ep.list, { method: "POST", body });
 export const updateConnection = (id: number, body: WhatsAppInput) =>
   apiRequest<WhatsAppConnection>(ep.detail(id), { method: "PUT", body });
+export const updateGroupReception = (id: number, allowGroup: boolean) =>
+  apiRequest<{ id: number; allowGroup: boolean }>(ep.detail(id) + "/group-reception", {
+    method: "PUT",
+    body: { allowGroup },
+  });
 export const deleteConnection = (id: number) =>
   apiRequest<void>(ep.detail(id), { method: "DELETE" });
 export const startSession = (id: number) => apiRequest<void>(ep.session(id), { method: "POST" });

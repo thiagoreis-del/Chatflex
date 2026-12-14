@@ -50,6 +50,7 @@ import {
   startSession,
   startMetaOAuth,
   updateConnection,
+  updateGroupReception,
   whatsappContract,
 } from "../api";
 import type { WhatsAppConnection, WhatsAppInput, WhatsAppStatus } from "../types";
@@ -400,6 +401,24 @@ function ConnectionFormDialog({
     greetingMessage: editing?.greetingMessage ?? "",
   });
   const [error, setError] = useState(false);
+  const [savedGroup, setSavedGroup] = useState(editing?.allowGroup);
+  const [desiredGroup, setDesiredGroup] = useState(editing?.allowGroup);
+  const groupSave = useMutation({
+    mutationFn: async () => {
+      if (!editing || typeof desiredGroup !== "boolean") throw new Error("Configuração de grupos indisponível");
+      const saved = await updateGroupReception(editing.id, desiredGroup);
+      if (Number(saved.id) !== editing.id || saved.allowGroup !== desiredGroup) {
+        throw new Error("O servidor não confirmou a configuração de grupos");
+      }
+      return saved.allowGroup;
+    },
+    onSuccess: (confirmed) => {
+      setSavedGroup(confirmed);
+      toast.success("Recebimento de grupos atualizado");
+      void onSaved();
+    },
+    onError: (err) => toast.error("Não foi possível atualizar grupos", { description: serverMessage(err) }),
+  });
   const save = useMutation({
     mutationFn: () => (editing ? updateConnection(editing.id, data) : createConnection(data)),
     onSuccess: (saved) => {
@@ -474,11 +493,36 @@ function ConnectionFormDialog({
             />
             <Label htmlFor="wa-default">{t("form.isDefault")}</Label>
           </div>
+          {editing?.provider === "wuzapi" && typeof savedGroup === "boolean" && (
+            <div className="space-y-2 rounded-md border p-3">
+              <div className="flex items-center gap-3">
+                <Switch
+                  id="wa-groups"
+                  checked={desiredGroup === true}
+                  onCheckedChange={setDesiredGroup}
+                  disabled={groupSave.isPending || save.isPending}
+                  aria-describedby="wa-groups-scope"
+                />
+                <Label htmlFor="wa-groups">Receber mensagens de grupos</Label>
+              </div>
+              <p id="wa-groups-scope" className="text-sm text-muted-foreground">
+                Vale para todos os grupos desta conexão. Salvar aqui não altera filas nem desconecta o WhatsApp.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={savedGroup === desiredGroup || groupSave.isPending || save.isPending}
+                onClick={() => groupSave.mutate()}
+              >
+                Salvar configuração de grupos
+              </Button>
+            </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t("actions.cancel")}
             </Button>
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" disabled={save.isPending || groupSave.isPending || savedGroup !== desiredGroup}>
               {t("actions.save")}
             </Button>
           </DialogFooter>
