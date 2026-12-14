@@ -17,14 +17,14 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck
-      - run: bun run test src/test/connection-qr-code.test.tsx src/test/runtime-api.test.ts src/test/conversation-media-url.test.ts src/test/schedule-signature.test.ts src/test/signature-identity.test.ts src/test/company-suspended.test.tsx
+      - run: bun run test src/test/connection-qr-code.test.tsx src/test/runtime-api.test.ts src/test/conversation-media-url.test.ts src/test/schedule-signature.test.ts src/test/signature-identity.test.ts src/test/company-suspended.test.tsx src/test/schedule-author.test.ts
       - run: bun run build
         env:
           NITRO_PRESET: node-server
           VITE_API_URL: runtime
           VITE_SOCKET_URL: runtime
       - name: Verificar e empacotar frontend Node
-        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/mostrar-autor-agendamento')
         env:
           REVISION: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -36,7 +36,7 @@ jobs:
           sha256sum frontend.tar.gz > SHA256SUMS
           echo "$REVISION" > REVISION
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/mostrar-autor-agendamento')
         with:
           name: chatbotflex-frontend-${{ github.event.pull_request.head.sha }}
           path: |
