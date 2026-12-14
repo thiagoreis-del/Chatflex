@@ -405,7 +405,9 @@ function ConnectionFormDialog({
   const [desiredGroup, setDesiredGroup] = useState(editing?.allowGroup);
   const groupSave = useMutation({
     mutationFn: async () => {
-      if (!editing || typeof desiredGroup !== "boolean") throw new Error("Configuração de grupos indisponível");
+      if (!editing || typeof desiredGroup !== "boolean") {
+        throw new Error("Configuração de grupos indisponível");
+      }
       const saved = await updateGroupReception(editing.id, desiredGroup);
       if (Number(saved.id) !== editing.id || saved.allowGroup !== desiredGroup) {
         throw new Error("O servidor não confirmou a configuração de grupos");
@@ -417,7 +419,8 @@ function ConnectionFormDialog({
       toast.success("Recebimento de grupos atualizado");
       void onSaved();
     },
-    onError: (err) => toast.error("Não foi possível atualizar grupos", { description: serverMessage(err) }),
+    onError: (err) =>
+      toast.error("Não foi possível atualizar grupos", { description: serverMessage(err) }),
   });
   const save = useMutation({
     mutationFn: () => (editing ? updateConnection(editing.id, data) : createConnection(data)),
@@ -506,7 +509,7 @@ function ConnectionFormDialog({
                 <Label htmlFor="wa-groups">Receber mensagens de grupos</Label>
               </div>
               <p id="wa-groups-scope" className="text-sm text-muted-foreground">
-                Vale para todos os grupos desta conexão. Salvar aqui não altera filas nem desconecta o WhatsApp.
+                Vale para todos os grupos da conexão, sem alterar filas nem desconectar.
               </p>
               <Button
                 type="button"
@@ -522,7 +525,10 @@ function ConnectionFormDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               {t("actions.cancel")}
             </Button>
-            <Button type="submit" disabled={save.isPending || groupSave.isPending || savedGroup !== desiredGroup}>
+            <Button
+              type="submit"
+              disabled={save.isPending || groupSave.isPending || savedGroup !== desiredGroup}
+            >
               {t("actions.save")}
             </Button>
           </DialogFooter>

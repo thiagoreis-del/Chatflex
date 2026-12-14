@@ -10,6 +10,7 @@ it("salva apenas a opção de grupos na rota dedicada", async () => {
   await expect(updateGroupReception(1, true)).resolves.toEqual({ id: 1, allowGroup: true });
   expect(apiRequest).toHaveBeenCalledOnce();
   expect(apiRequest).toHaveBeenCalledWith(whatsappEndpoints.detail(1) + "/group-reception", {
-    method: "PUT", body: { allowGroup: true },
+    method: "PUT",
+    body: { allowGroup: true },
   });
 });
