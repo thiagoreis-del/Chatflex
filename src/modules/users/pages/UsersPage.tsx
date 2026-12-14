@@ -59,9 +59,11 @@ import type { Queue } from "@/modules/queues/types";
 import {
   createUser,
   deleteUser,
+  getUserGroupVisibility,
   resetUserPassword,
   setUserBlocked,
   updateUser,
+  updateUserGroupVisibility,
   usersContract,
   usersQuery,
 } from "../api";
@@ -334,6 +336,35 @@ export function UserFormDialog({
   const [after, setAfter] = useState<"none" | "copy" | "whatsapp">("none");
   const { t } = useTranslation("team");
   const editing = value !== "new" ? value : null;
+  const queryClient = useQueryClient();
+  const userId = editing?.id ?? 0;
+  const visibilityKey = ["user-group-visibility", companyId ?? null, userId] as const;
+  const visibility = useQuery({
+    queryKey: visibilityKey,
+    queryFn: () => getUserGroupVisibility(userId),
+    enabled: !!editing,
+    retry: false,
+    staleTime: 0,
+  });
+  const [groupDraft, setGroupDraft] = useState<boolean>();
+  const confirmedGroup = visibility.data?.allowGroup;
+  const selectedGroup = groupDraft ?? confirmedGroup;
+  const saveGroup = useMutation({
+    mutationFn: async (enabled: boolean) => {
+      if (!editing) throw new Error("Usuário não selecionado");
+      const updated = await updateUserGroupVisibility(userId, enabled);
+      if (Number(updated.id) !== userId || updated.allowGroup !== enabled) {
+        throw new Error("O servidor não confirmou a permissão");
+      }
+      return updated;
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(visibilityKey, updated);
+      setGroupDraft(undefined);
+      toast.success("Permissão de grupos atualizada");
+    },
+    onError: () => toast.error("Não foi possível atualizar a permissão de grupos"),
+  });
   const [data, setData] = useState<CompanyUserInput>({
     name: editing?.name ?? "",
     email: editing?.email ?? "",
@@ -548,6 +579,29 @@ export function UserFormDialog({
             />
             {t("users.form.status")}
           </label>
+          {editing && typeof confirmedGroup === "boolean" && (
+            <fieldset className="space-y-2 rounded-md border p-3">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={selectedGroup === true}
+                  disabled={saveGroup.isPending || save.isPending}
+                  onCheckedChange={(checked) => setGroupDraft(checked === true)}
+                />
+                Ver grupos nos atendimentos
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Não muda filas, perfil nem recebimento de grupos da conexão.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={selectedGroup === confirmedGroup || saveGroup.isPending || save.isPending}
+                onClick={() => saveGroup.mutate(selectedGroup === true)}
+              >
+                Salvar permissão de grupos
+              </Button>
+            </fieldset>
+          )}
           <DialogFooter className="flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("actions.cancel")}
