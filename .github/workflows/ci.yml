@@ -17,7 +17,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck
-      - run: bun run test src/test/connection-qr-code.test.tsx src/test/runtime-api.test.ts src/test/conversation-media-url.test.ts src/test/schedule-signature.test.ts src/test/signature-identity.test.ts src/test/company-suspended.test.tsx
+      - run: bun run test src/test/connection-qr-code.test.tsx src/test/runtime-api.test.ts src/test/conversation-media-url.test.ts src/test/schedule-signature.test.ts src/test/signature-identity.test.ts src/test/company-suspended.test.tsx src/test/schedule-author.test.ts
       - run: bun run build
         env:
           NITRO_PRESET: node-server
