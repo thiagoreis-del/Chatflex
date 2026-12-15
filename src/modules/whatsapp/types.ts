@@ -12,6 +12,7 @@ export interface WhatsAppConnection {
   channel?: string;
   provider?: string;
   updatedAt?: string;
+  allowGroup?: boolean;
 }
 
 export interface MetaOAuthStart {
