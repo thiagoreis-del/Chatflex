@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { apiRequest, apiUpload } from "@/shared/api/client";
-import { QA_STATUS_ORIGIN, qaStatusAllowed, qaStatusCandidates, readQaStatusCapability, sendQaStatusPhoto } from "@/modules/whatsapp/qa-status";
+import { qaStatusAllowed, qaStatusCandidates, readQaStatusCapability, sendQaStatusPhoto } from "@/modules/whatsapp/qa-status";
 import type { WhatsAppConnection } from "@/modules/whatsapp/types";
+
+const QA_STATUS_ORIGIN = "https://preview.notasflexcloud.com.br";
 
 vi.mock("@/shared/api/client", () => ({ apiRequest: vi.fn(), apiUpload: vi.fn() }));
 
