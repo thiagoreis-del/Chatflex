@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { WhatsAppConnection } from "../types";
 import { StatusImage } from "./StatusImage";
+import { QaStatusThumbnail } from "./QaStatusThumbnail";
 import {
   listQaStatusLibrary,
   loadQaStatusDraft,
@@ -216,23 +217,31 @@ export function QaStatusPanel({
           ) : library.data?.items.length ? (
             <ul className="space-y-2">
               {library.data.items.map((item) => (
-                <li key={item.id} className="space-y-1 rounded border p-3">
-                  <p className="whitespace-pre-wrap break-words text-sm">
-                    {item.caption || "Foto sem legenda"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {Date.parse(item.expiresAt) > Date.now() ? "Ativo (estimado)" : "Expirado"} ·{" "}
-                    {new Date(item.acceptedAt).toLocaleString("pt-BR")}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!allowed || busy || loadingPhoto || uncertain}
-                    onClick={() => void reuse(item)}
-                  >
-                    Reutilizar
-                  </Button>
+                <li key={item.id} className="flex items-start gap-3 rounded border p-3">
+                  <QaStatusThumbnail
+                    key={id + ":" + item.id}
+                    origin={origin}
+                    connectionId={id}
+                    item={item}
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="whitespace-pre-wrap break-words text-sm">
+                      {item.caption || "Foto sem legenda"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {Date.parse(item.expiresAt) > Date.now() ? "Ativo (estimado)" : "Expirado"} ·{" "}
+                      {new Date(item.acceptedAt).toLocaleString("pt-BR")}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!allowed || busy || loadingPhoto || uncertain}
+                      onClick={() => void reuse(item)}
+                    >
+                      Reutilizar
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

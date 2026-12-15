@@ -15,7 +15,9 @@ vi.mock("@/shared/auth/session-store", () => ({
   useSession: () => ({ user: { id: 2, companyId: 1, role: "admin" } }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
-vi.mock("@/modules/whatsapp/pages/StatusImage", () => ({ StatusImage: () => null }));
+vi.mock("@/modules/whatsapp/pages/StatusImage", () => ({
+  StatusImage: ({ title }: { title: string }) => <img alt={title} />,
+}));
 vi.mock("@/modules/whatsapp/qa-status", () => ({
   listQaStatusLibrary: vi.fn(),
   loadQaStatusDraft: vi.fn(),
@@ -79,4 +81,40 @@ it("mostra o Status ativo e reaproveita foto e legenda antes de publicar separad
       nextId,
     ),
   );
+});
+
+it("abre a miniatura privada sem publicar nem preencher o rascunho", async () => {
+  const item = {
+    id: "133df94b-8b17-4b43-9066-a12794cb47e9",
+    caption: "Foto de catálogo",
+    acceptedAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  };
+  vi.stubGlobal("IntersectionObserver", undefined);
+  const file = new File(["fixture"], "status.jpg", { type: "image/jpeg" });
+  vi.mocked(listQaStatusLibrary).mockResolvedValue({ items: [item], hasMore: false });
+  vi.mocked(readQaStatusCapability).mockResolvedValue({ canPublish: true, publishMode: "native" });
+  vi.mocked(loadQaStatusDraft).mockResolvedValue({ file, caption: item.caption });
+  const connection = {
+    id: 1,
+    name: "QA",
+    provider: "wuzapi",
+    status: "CONNECTED",
+    channel: "whatsapp",
+  } as WhatsAppConnection;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <QaStatusPanel origin="https://preview.notasflexcloud.com.br" connections={[connection]} />
+    </QueryClientProvider>,
+  );
+  const open = await screen.findByRole("button", { name: "Ver foto" });
+  expect(loadQaStatusDraft).not.toHaveBeenCalled();
+  fireEvent.click(open);
+  expect(await screen.findByRole("img", { name: "Foto salva: Foto de catálogo" })).toBeTruthy();
+  expect(loadQaStatusDraft).toHaveBeenCalledWith("https://preview.notasflexcloud.com.br", 1, item);
+  expect(sendQaStatusPhoto).not.toHaveBeenCalled();
+  expect(
+    (screen.getByRole("textbox", { name: "Legenda do Status de teste" }) as HTMLInputElement).value,
+  ).toBe("");
 });
