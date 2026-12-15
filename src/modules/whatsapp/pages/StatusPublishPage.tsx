@@ -10,6 +10,8 @@ import { useSession } from "@/shared/auth/session-store";
 import { connectionsQuery } from "../api";
 import {
   isStatusConnection,
+  isNativeStatusConnection,
+  nativeStatusCapabilityQuery,
   localStatusDay,
   mergeStatusFiles,
   publishStatusBatch,
@@ -60,16 +62,25 @@ function StatusWorkspace() {
   const { t } = useTranslation("whatsapp");
   const queryClient = useQueryClient();
   const connections = useQuery(connectionsQuery());
-  const available = (connections.data ?? []).filter(isStatusConnection);
   const [origin, setOrigin] = useState("");
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
   const qaConnections = qaStatusCandidates(origin, connections.data ?? []);
+  const qaIds = new Set(qaConnections.map(({ id }) => id));
+  const available = (connections.data ?? []).filter(
+    (item) => isStatusConnection(item) || (isNativeStatusConnection(item) && !qaIds.has(item.id)),
+  );
   const [whatsappId, setWhatsappId] = useState<number | "">("");
   const connection =
     available.find((item) => item.id === whatsappId) ??
     (available.length === 1 ? available[0] : undefined);
+  const native = Boolean(connection && isNativeStatusConnection(connection));
+  const [consentId, setConsentId] = useState<number | null>(null);
+  const capability = useQuery(nativeStatusCapabilityQuery(connection?.id ?? 0, native));
+  const nativeReady = Boolean(native && capability.isSuccess && capability.data?.canPublish &&
+    capability.data.provider === "wuzapi" && capability.data.connectionId === connection?.id &&
+    capability.data.publishMode === "wuzapi_native_photo");
   const [mode, setMode] = useState<"now" | "schedule">("now");
   const [date, setDate] = useState(localStatusDay);
   const [time, setTime] = useState("");
@@ -81,11 +92,12 @@ function StatusWorkspace() {
   const sending = useRef(false);
   const pending = items.filter((item) => !item.unconfirmed);
   const busy = progress !== null;
-  const scheduled = mode === "schedule";
+  const scheduled = !native && mode === "schedule";
   const canSubmit = Boolean(
     connection &&
     pending.length &&
     !busy &&
+    (!native || (nativeReady && consentId === connection.id)) &&
     (scheduled ? date && time : connection.status === "CONNECTED"),
   );
   const addSavedPhotos = (photos: SavedStatusPhoto[]) => {
@@ -135,9 +147,13 @@ function StatusWorkspace() {
           setItems((current) => current.filter((item) => item.id !== photoId));
         },
         when?.toISOString(),
+        native ? "native" : undefined,
       );
       toast.success(t(scheduled ? "status.agenda.added" : "status.success", { count: confirmed }));
-      if (items.length === pending.length) setComposerOpen(false);
+      if (items.length === pending.length) {
+        setComposerOpen(false);
+        setConsentId(null);
+      }
     } catch (error) {
       const code = error instanceof StatusPublishError ? error.code : null;
       if (
@@ -206,6 +222,8 @@ function StatusWorkspace() {
             disabled={busy}
             onChange={(event) => {
               setWhatsappId(event.target.value ? Number(event.target.value) : "");
+              setConsentId(null);
+              setMode("now");
               setItems((current) => current.filter((item) => !item.sourceId));
             }}
           >
@@ -218,8 +236,14 @@ function StatusWorkspace() {
             ))}
           </select>
         )}
-        {connection && (
+        {connection && !native && (
           <p className="text-sm text-muted-foreground">{t("status.automaticAudience")}</p>
+        )}
+        {native && !nativeReady && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {capability.isPending ? "Conferindo a privacidade do WhatsApp…" :
+              "Publicação indisponível para esta conexão ou regra de privacidade."}
+          </p>
         )}
       </section>
 
@@ -241,12 +265,19 @@ function StatusWorkspace() {
           <Button
             aria-pressed={scheduled}
             variant={scheduled ? "default" : "outline"}
-            disabled={busy}
+            disabled={busy || native}
             onClick={() => setMode("schedule")}
           >
             <CalendarClock className="size-4" aria-hidden /> {t("status.agenda.mode")}
           </Button>
         </div>
+        {nativeReady && connection && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={consentId === connection.id} disabled={busy}
+              onChange={(event) => setConsentId(event.target.checked ? connection.id : null)} />
+            Publicar para a lista explícita configurada na privacidade do meu WhatsApp.
+          </label>
+        )}
         {scheduled && (
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
