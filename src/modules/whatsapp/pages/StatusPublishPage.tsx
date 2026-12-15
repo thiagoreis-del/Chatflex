@@ -62,7 +62,9 @@ function StatusWorkspace() {
   const connections = useQuery(connectionsQuery());
   const available = (connections.data ?? []).filter(isStatusConnection);
   const [origin, setOrigin] = useState("");
-  useEffect(() => { setOrigin(window.location.origin); }, []);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
   const qaConnections = qaStatusCandidates(origin, connections.data ?? []);
   const [whatsappId, setWhatsappId] = useState<number | "">("");
   const connection =
@@ -181,7 +183,10 @@ function StatusWorkspace() {
       </header>
 
       {qaConnections.length > 0 && <QaStatusPanel origin={origin} connections={qaConnections} />}
-      <section className="space-y-2 rounded-xl border bg-card p-4" hidden={qaConnections.length > 0 && available.length === 0}>
+      <section
+        className="space-y-2 rounded-xl border bg-card p-4"
+        hidden={qaConnections.length > 0 && available.length === 0}
+      >
         <label htmlFor="status-conn" className="text-sm font-medium">
           {t("status.connection")}
         </label>
