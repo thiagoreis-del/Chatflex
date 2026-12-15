@@ -68,6 +68,25 @@ export function isStatusConnection(connection: WhatsAppConnection) {
   return connection.channel === "whatsapp" && connection.provider?.toLowerCase() !== "wuzapi";
 }
 
+export const isNativeStatusConnection = (connection: WhatsAppConnection) =>
+  connection.channel === "whatsapp" && connection.provider?.toLowerCase() === "wuzapi";
+
+export function nativeStatusCapabilityQuery(whatsappId: number, enabled: boolean) {
+  return queryOptions({
+    queryKey: ["whatsapp", "native-status-capability", whatsappId],
+    queryFn: ({ signal }) =>
+      apiRequest<{
+        connectionId: number;
+        provider: string;
+        canPublish: boolean;
+        publishMode: string;
+      }>(`/whatsapp/${whatsappId}/status/test-batch`, { signal }),
+    enabled: enabled && whatsappId > 0,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
 export function localStatusDay(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -149,6 +168,7 @@ export async function publishStatusBatch(
   onProgress: (fraction: number) => void,
   onPublished: (photoId: string) => void,
   publishAt?: string,
+  audienceMode?: "native",
 ) {
   for (const [index, item] of items.entries()) {
     const form = new FormData();
@@ -157,8 +177,10 @@ export async function publishStatusBatch(
     form.append("caption", item.caption.trim());
     form.append("requestId", item.id);
     if (publishAt) form.append("publishAt", publishAt);
+    if (audienceMode === "native") form.append("audienceMode", "native");
     let result:
-      { published?: number; scheduled?: number; id?: string; status?: string } | undefined;
+      | { accepted?: number; published?: number; scheduled?: number; id?: string; status?: string }
+      | undefined;
     try {
       result = await apiUpload(ep.publishPhotoStatus(whatsappId), form, {
         onProgress: (fraction) => onProgress((index + fraction) / items.length),
@@ -173,7 +195,12 @@ export async function publishStatusBatch(
         item.id,
       );
     }
-    const confirmed = publishAt ? result?.scheduled === 1 : result?.published === 1;
+    const acknowledged = result?.accepted === 1 && result.status === "accepted";
+    const confirmed = publishAt
+      ? result?.scheduled === 1
+      : audienceMode === "native"
+        ? acknowledged
+        : acknowledged || result?.published === 1;
     if (!confirmed || typeof result?.id !== "string" || !result.id.trim()) {
       throw new StatusPublishError(
         publishAt
