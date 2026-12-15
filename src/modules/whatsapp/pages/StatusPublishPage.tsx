@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CalendarClock, Plus, Send, X } from "lucide-react";
@@ -23,6 +23,8 @@ import {
 import { StatusDashboard } from "./StatusDashboard";
 import { StatusImage } from "./StatusImage";
 import { StatusPhotoPicker } from "./StatusPhotoPicker";
+import { qaStatusCandidates } from "../qa-status";
+import { QaStatusPanel } from "./QaStatusPanel";
 
 const statusErrors = {
   ERR_STATUS_AUDIENCE: "status.invalidAudience",
@@ -59,6 +61,9 @@ function StatusWorkspace() {
   const queryClient = useQueryClient();
   const connections = useQuery(connectionsQuery());
   const available = (connections.data ?? []).filter(isStatusConnection);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  const qaConnections = qaStatusCandidates(origin, connections.data ?? []);
   const [whatsappId, setWhatsappId] = useState<number | "">("");
   const connection =
     available.find((item) => item.id === whatsappId) ??
@@ -175,7 +180,8 @@ function StatusWorkspace() {
         </Button>
       </header>
 
-      <section className="space-y-2 rounded-xl border bg-card p-4">
+      {qaConnections.length > 0 && <QaStatusPanel origin={origin} connections={qaConnections} />}
+      <section className="space-y-2 rounded-xl border bg-card p-4" hidden={qaConnections.length > 0 && available.length === 0}>
         <label htmlFor="status-conn" className="text-sm font-medium">
           {t("status.connection")}
         </label>
