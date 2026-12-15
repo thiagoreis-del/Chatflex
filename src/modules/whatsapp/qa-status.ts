@@ -2,10 +2,19 @@ import { apiRequest, apiUpload } from "@/shared/api/client";
 import { normalizeUploadFile } from "@/shared/upload/pdf-file";
 import type { WhatsAppConnection } from "./types";
 
-export const QA_STATUS_ORIGIN = "https://preview.notasflexcloud.com.br";
+function isQaStatusOrigin(origin: string) {
+  try {
+    const url = new URL(origin);
+    const [service, ...labels] = url.hostname.split(".");
+    return url.origin === origin && url.protocol === "https:" && url.port === "" &&
+      service === "preview" && labels.join(".") === "notasflexcloud.com.br";
+  } catch {
+    return false;
+  }
+}
 
 export function qaStatusCandidates(origin: string, connections: WhatsAppConnection[]) {
-  return origin === QA_STATUS_ORIGIN ? connections.filter((c) =>
+  return isQaStatusOrigin(origin) ? connections.filter((c) =>
     Number.isSafeInteger(c.id) && c.id > 0 && c.channel === "whatsapp" &&
     c.provider?.toLowerCase() === "wuzapi" && c.status === "CONNECTED"
   ) : [];
@@ -18,7 +27,7 @@ export function qaStatusAllowed(value: unknown) {
 }
 
 function qaStatusPath(origin: string, id: number) {
-  if (origin !== QA_STATUS_ORIGIN || !Number.isSafeInteger(id) || id <= 0) throw new Error("QA_STATUS_SCOPE");
+  if (!isQaStatusOrigin(origin) || !Number.isSafeInteger(id) || id <= 0) throw new Error("QA_STATUS_SCOPE");
   return "/whatsapp/" + id + "/status";
 }
 
