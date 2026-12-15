@@ -1,4 +1,4 @@
-import { apiRequest, apiUpload } from "@/shared/api/client";
+import { apiDownload, apiRequest, apiUpload } from "@/shared/api/client";
 import { normalizeUploadFile } from "@/shared/upload/pdf-file";
 import type { WhatsAppConnection } from "./types";
 
@@ -58,8 +58,71 @@ export async function sendQaStatusPhoto(
   form.append("file", jpeg, jpeg.name);
   form.append("caption", caption.trim());
   form.append("requestId", requestId);
-  const result = await apiUpload<{ accepted?: unknown }>(path, form);
+  const result = await apiUpload<{ accepted?: unknown; librarySaved?: boolean }>(path, form);
   if (result?.accepted !== 1) throw new Error("QA_STATUS_NOT_CONFIRMED");
+  return result.librarySaved;
+}
+
+export interface QaStatusEntry {
+  id: string;
+  caption: string;
+  acceptedAt: string;
+  expiresAt: string;
+}
+
+const statusId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+
+function isQaStatusEntry(value: unknown): value is QaStatusEntry {
+  if (!value || typeof value !== "object") return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry["id"] === "string" &&
+    statusId.test(entry["id"]) &&
+    typeof entry["caption"] === "string" &&
+    entry["caption"].length <= 1400 &&
+    typeof entry["acceptedAt"] === "string" &&
+    Number.isFinite(Date.parse(entry["acceptedAt"])) &&
+    typeof entry["expiresAt"] === "string" &&
+    Date.parse(entry["expiresAt"]) > Date.parse(entry["acceptedAt"])
+  );
+}
+
+export async function listQaStatusLibrary(
+  origin: string,
+  id: number,
+  page: number,
+  signal?: AbortSignal,
+) {
+  const path = qaStatusPath(origin, id);
+  if (!Number.isSafeInteger(page) || page < 1 || page > 50) throw new Error("QA_STATUS_PAGE");
+  const data = await apiRequest<{ items?: unknown; hasMore?: unknown }>(
+    path + "/qa-library?page=" + page,
+    { signal },
+  );
+  if (
+    !Array.isArray(data?.items) ||
+    data.items.length > 50 ||
+    !data.items.every(isQaStatusEntry) ||
+    typeof data.hasMore !== "boolean"
+  ) {
+    throw new Error("QA_STATUS_LIBRARY_INVALID");
+  }
+  return { items: data.items, hasMore: data.hasMore };
+}
+
+export async function loadQaStatusDraft(origin: string, id: number, entry: QaStatusEntry) {
+  const path = qaStatusPath(origin, id);
+  if (!isQaStatusEntry(entry)) throw new Error("QA_STATUS_LIBRARY_INVALID");
+  const { blob } = await apiDownload(path + "/qa-library/" + entry.id + "/photo", {
+    mockBlob: true,
+  });
+  if (blob.type !== "image/jpeg" || !blob.size || blob.size > STATUS_JPEG_LIMIT) {
+    throw new Error("QA_STATUS_LIBRARY_IMAGE");
+  }
+  return {
+    file: new File([blob], "status.jpg", { type: "image/jpeg" }),
+    caption: entry.caption,
+  };
 }
 
 const STATUS_JPEG_LIMIT = 5 * 1024 * 1024;
