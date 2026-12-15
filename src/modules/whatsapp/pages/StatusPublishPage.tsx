@@ -78,9 +78,14 @@ function StatusWorkspace() {
   const native = Boolean(connection && isNativeStatusConnection(connection));
   const [consentId, setConsentId] = useState<number | null>(null);
   const capability = useQuery(nativeStatusCapabilityQuery(connection?.id ?? 0, native));
-  const nativeReady = Boolean(native && capability.isSuccess && capability.data?.canPublish &&
-    capability.data.provider === "wuzapi" && capability.data.connectionId === connection?.id &&
-    capability.data.publishMode === "wuzapi_native_photo");
+  const nativeReady = Boolean(
+    native &&
+    capability.isSuccess &&
+    capability.data?.canPublish &&
+    capability.data.provider === "wuzapi" &&
+    capability.data.connectionId === connection?.id &&
+    capability.data.publishMode === "wuzapi_native_photo",
+  );
   const [mode, setMode] = useState<"now" | "schedule">("now");
   const [date, setDate] = useState(localStatusDay);
   const [time, setTime] = useState("");
@@ -241,8 +246,9 @@ function StatusWorkspace() {
         )}
         {native && !nativeReady && (
           <p role="status" className="text-sm text-muted-foreground">
-            {capability.isPending ? "Conferindo a privacidade do WhatsApp…" :
-              "Publicação indisponível para esta conexão ou regra de privacidade."}
+            {capability.isPending
+              ? "Conferindo a privacidade do WhatsApp…"
+              : "Publicação indisponível para esta conexão ou regra de privacidade."}
           </p>
         )}
       </section>
@@ -273,8 +279,12 @@ function StatusWorkspace() {
         </div>
         {nativeReady && connection && (
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={consentId === connection.id} disabled={busy}
-              onChange={(event) => setConsentId(event.target.checked ? connection.id : null)} />
+            <input
+              type="checkbox"
+              checked={consentId === connection.id}
+              disabled={busy}
+              onChange={(event) => setConsentId(event.target.checked ? connection.id : null)}
+            />
             Publicar para a lista explícita configurada na privacidade do meu WhatsApp.
           </label>
         )}
