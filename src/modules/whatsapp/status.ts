@@ -74,9 +74,13 @@ export const isNativeStatusConnection = (connection: WhatsAppConnection) =>
 export function nativeStatusCapabilityQuery(whatsappId: number, enabled: boolean) {
   return queryOptions({
     queryKey: ["whatsapp", "native-status-capability", whatsappId],
-    queryFn: ({ signal }) => apiRequest<{ connectionId: number; provider: string; canPublish: boolean; publishMode: string }>(
-      `/whatsapp/${whatsappId}/status/test-batch`, { signal }
-    ),
+    queryFn: ({ signal }) =>
+      apiRequest<{
+        connectionId: number;
+        provider: string;
+        canPublish: boolean;
+        publishMode: string;
+      }>(`/whatsapp/${whatsappId}/status/test-batch`, { signal }),
     enabled: enabled && whatsappId > 0,
     staleTime: 0,
     retry: false,
@@ -175,7 +179,8 @@ export async function publishStatusBatch(
     if (publishAt) form.append("publishAt", publishAt);
     if (audienceMode === "native") form.append("audienceMode", "native");
     let result:
-      { accepted?: number; published?: number; scheduled?: number; id?: string; status?: string } | undefined;
+      | { accepted?: number; published?: number; scheduled?: number; id?: string; status?: string }
+      | undefined;
     try {
       result = await apiUpload(ep.publishPhotoStatus(whatsappId), form, {
         onProgress: (fraction) => onProgress((index + fraction) / items.length),
@@ -191,8 +196,11 @@ export async function publishStatusBatch(
       );
     }
     const acknowledged = result?.accepted === 1 && result.status === "accepted";
-    const confirmed = publishAt ? result?.scheduled === 1 :
-      audienceMode === "native" ? acknowledged : acknowledged || result?.published === 1;
+    const confirmed = publishAt
+      ? result?.scheduled === 1
+      : audienceMode === "native"
+        ? acknowledged
+        : acknowledged || result?.published === 1;
     if (!confirmed || typeof result?.id !== "string" || !result.id.trim()) {
       throw new StatusPublishError(
         publishAt
