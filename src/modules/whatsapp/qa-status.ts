@@ -6,18 +6,29 @@ function isQaStatusOrigin(origin: string) {
   try {
     const url = new URL(origin);
     const [service, ...labels] = url.hostname.split(".");
-    return url.origin === origin && url.protocol === "https:" && url.port === "" &&
-      service === "preview" && labels.join(".") === "notasflexcloud.com.br";
+    return (
+      url.origin === origin &&
+      url.protocol === "https:" &&
+      url.port === "" &&
+      service === "preview" &&
+      labels.join(".") === "notasflexcloud.com.br"
+    );
   } catch {
     return false;
   }
 }
 
 export function qaStatusCandidates(origin: string, connections: WhatsAppConnection[]) {
-  return isQaStatusOrigin(origin) ? connections.filter((c) =>
-    Number.isSafeInteger(c.id) && c.id > 0 && c.channel === "whatsapp" &&
-    c.provider?.toLowerCase() === "wuzapi" && c.status === "CONNECTED"
-  ) : [];
+  return isQaStatusOrigin(origin)
+    ? connections.filter(
+        (c) =>
+          Number.isSafeInteger(c.id) &&
+          c.id > 0 &&
+          c.channel === "whatsapp" &&
+          c.provider?.toLowerCase() === "wuzapi" &&
+          c.status === "CONNECTED",
+      )
+    : [];
 }
 
 export function qaStatusAllowed(value: unknown) {
@@ -27,14 +38,21 @@ export function qaStatusAllowed(value: unknown) {
 }
 
 function qaStatusPath(origin: string, id: number) {
-  if (!isQaStatusOrigin(origin) || !Number.isSafeInteger(id) || id <= 0) throw new Error("QA_STATUS_SCOPE");
+  if (!isQaStatusOrigin(origin) || !Number.isSafeInteger(id) || id <= 0)
+    throw new Error("QA_STATUS_SCOPE");
   return "/whatsapp/" + id + "/status";
 }
 
 export const readQaStatusCapability = (origin: string, id: number, signal?: AbortSignal) =>
   apiRequest<unknown>(qaStatusPath(origin, id) + "/test-batch", { signal });
 
-export async function sendQaStatusPhoto(origin: string, id: number, jpeg: File, caption: string, requestId: string) {
+export async function sendQaStatusPhoto(
+  origin: string,
+  id: number,
+  jpeg: File,
+  caption: string,
+  requestId: string,
+) {
   const path = qaStatusPath(origin, id);
   const form = new FormData();
   form.append("file", jpeg, jpeg.name);
@@ -54,7 +72,10 @@ async function hasJpegSignature(file: File): Promise<boolean> {
     reader.onerror = () => reject(new Error("PHOTO_UNREADABLE"));
     reader.onload = () => {
       const data = reader.result;
-      if (!(data instanceof ArrayBuffer)) { resolve(false); return; }
+      if (!(data instanceof ArrayBuffer)) {
+        resolve(false);
+        return;
+      }
       const bytes = new Uint8Array(data);
       resolve(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff);
     };
@@ -69,7 +90,11 @@ export async function normalizeStatusPhoto(input: File): Promise<File> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw new Error("PHOTO_FORMAT_OR_SIZE");
   }
-  if (file.type === "image/jpeg" && file.size <= STATUS_JPEG_LIMIT && await hasJpegSignature(file)) {
+  if (
+    file.type === "image/jpeg" &&
+    file.size <= STATUS_JPEG_LIMIT &&
+    (await hasJpegSignature(file))
+  ) {
     return file;
   }
   const url = URL.createObjectURL(file);
@@ -79,7 +104,8 @@ export async function normalizeStatusPhoto(input: File): Promise<File> {
     image.src = url;
     await image.decode();
     const { naturalWidth: width, naturalHeight: height } = image;
-    if (width <= 0 || height <= 0 || width * height > 64_000_000) throw new Error("PHOTO_FORMAT_OR_SIZE");
+    if (width <= 0 || height <= 0 || width * height > 64_000_000)
+      throw new Error("PHOTO_FORMAT_OR_SIZE");
     const scale = Math.min(1, STATUS_MAX_SIDE / Math.max(width, height));
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
@@ -89,7 +115,9 @@ export async function normalizeStatusPhoto(input: File): Promise<File> {
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     for (const quality of [0.9, 0.75, 0.6]) {
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", quality),
+      );
       if (blob?.type === "image/jpeg" && blob.size && blob.size <= STATUS_JPEG_LIMIT) {
         const jpeg = new File([blob], file.name.replace(/\.[^.]*$/, "") + ".jpg", {
           type: "image/jpeg",
@@ -105,5 +133,3 @@ export async function normalizeStatusPhoto(input: File): Promise<File> {
     canvas.height = 0;
   }
 }
-
-
