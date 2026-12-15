@@ -19,6 +19,7 @@ import {
 import { apiRequest } from "@/shared/api/client";
 import { withQuery } from "@/shared/config/endpoints";
 import { scheduleSignature } from "../schedule-signature";
+import { scheduleAuthorName } from "../schedule-author";
 import type { Ticket } from "../types";
 
 type Schedule = {
@@ -28,6 +29,7 @@ type Schedule = {
   sentAt?: string | null;
   status: string;
   contactId: number;
+  user?: { id: number; name?: string | null } | null;
 };
 
 type ScheduleList = { schedules: Schedule[]; hasMore?: boolean };
@@ -190,6 +192,9 @@ export function ScheduleMessageDialog({ ticket }: { ticket: Ticket }) {
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">
                           {formatDate(schedule.sendAt)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Agendado por: {scheduleAuthorName(schedule)}
                         </p>
                         <p className="mt-1 whitespace-pre-wrap text-sm">{schedule.body}</p>
                         <span
