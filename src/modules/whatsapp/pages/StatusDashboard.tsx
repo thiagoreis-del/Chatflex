@@ -22,6 +22,7 @@ import {
   removePublishedStatus,
   statusDashboardQuery,
   statusPhotoQuery,
+  statusPublicationState,
   type StatusDashboardView,
   type StatusSchedule,
 } from "../status";
@@ -60,11 +61,9 @@ function StatusCard({
   const timestamp = entry.publishedAt ?? entry.publishAt;
   const timeFormat = { dateStyle: "short", timeStyle: "short" } as const;
   const expires = entry.expiresAt ? new Date(entry.expiresAt) : null;
-  const onAir = entry.status === "published" && expires !== null && expires.getTime() > Date.now();
+  const { onAir, label } = statusPublicationState(entry);
   const statusLabel =
-    entry.status === "published" && !onAir
-      ? t("status.dashboard.expired")
-      : t(`status.agenda.state.${entry.status}`);
+    label === "expired" ? t("status.dashboard.expired") : t(`status.agenda.state.${label}`);
 
   return (
     <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
