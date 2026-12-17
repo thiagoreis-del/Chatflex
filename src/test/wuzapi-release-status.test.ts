@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { apiUpload } from "@/shared/api/client";
-import { publishStatusBatch } from "@/modules/whatsapp/status";
+import { publishStatusBatch, statusPublicationState } from "@/modules/whatsapp/status";
 
 vi.mock("@/shared/api/client", () => ({
   apiRequest: vi.fn(),
@@ -38,4 +38,19 @@ it("does not treat legacy success as WuzAPI ACK and preserves the library draft"
   expect(form.get("sourceId")).toBe("saved");
   expect(form.get("caption")).toBe("Minha legenda");
   expect(form.has("file")).toBe(false);
+});
+
+it("shows only confirmed WuzAPI reports with a valid unexpired timestamp as active", () => {
+  const now = Date.parse("2026-12-17T16:00:00Z");
+  const expiresAt = "2026-12-17T17:00:00Z";
+  expect(statusPublicationState({ status: "accepted", expiresAt }, now)).toEqual({
+    onAir: true,
+    label: "published",
+  });
+  expect(statusPublicationState({ status: "accepted", expiresAt }, Date.parse(expiresAt))).toEqual({
+    onAir: false,
+    label: "expired",
+  });
+  expect(statusPublicationState({ status: "scheduled", expiresAt }, now).onAir).toBe(false);
+  expect(statusPublicationState({ status: "accepted", expiresAt: null }, now).onAir).toBe(false);
 });

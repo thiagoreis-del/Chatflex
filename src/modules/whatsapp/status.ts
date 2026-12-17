@@ -27,6 +27,7 @@ export interface StatusSchedule {
   status:
     | "scheduled"
     | "sending"
+    | "accepted"
     | "published"
     | "failed"
     | "unconfirmed"
@@ -37,6 +38,17 @@ export interface StatusSchedule {
   errorCode: string | null;
   hasPhoto: boolean;
   canRemove: boolean;
+}
+
+export function statusPublicationState(
+  entry: Pick<StatusSchedule, "status" | "expiresAt">,
+  now = Date.now(),
+) {
+  const confirmed = entry.status === "accepted" || entry.status === "published";
+  if (!confirmed) return { onAir: false, label: entry.status };
+  const expiresAt = entry.expiresAt ? Date.parse(entry.expiresAt) : NaN;
+  if (!Number.isFinite(expiresAt)) return { onAir: false, label: "published" };
+  return expiresAt > now ? { onAir: true, label: "published" } : { onAir: false, label: "expired" };
 }
 
 export interface SavedStatusPhoto {

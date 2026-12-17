@@ -24,7 +24,7 @@ jobs:
           VITE_API_URL: runtime
           VITE_SOCKET_URL: runtime
       - name: Verificar e empacotar frontend Node
-        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/controle-recebimento-grupos' || github.head_ref == 'qa/grupos-e-autor-agendamento' || github.head_ref == 'qa/status-wuzapi-sobre-60ac96e' || github.head_ref == 'qa/status-wuzapi-biblioteca' || github.head_ref == 'qa/status-wuzapi-miniaturas' || github.head_ref == 'qa/status-wuzapi-pacote-vps1')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/controle-recebimento-grupos' || github.head_ref == 'qa/grupos-e-autor-agendamento' || github.head_ref == 'qa/status-wuzapi-sobre-60ac96e' || github.head_ref == 'qa/status-wuzapi-biblioteca' || github.head_ref == 'qa/status-wuzapi-miniaturas' || github.head_ref == 'qa/status-wuzapi-pacote-vps1' || github.head_ref == 'qa/status-biblioteca-canonica-1712')
         env:
           REVISION: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -36,7 +36,7 @@ jobs:
           sha256sum frontend.tar.gz > SHA256SUMS
           echo "$REVISION" > REVISION
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/controle-recebimento-grupos' || github.head_ref == 'qa/grupos-e-autor-agendamento' || github.head_ref == 'qa/status-wuzapi-sobre-60ac96e' || github.head_ref == 'qa/status-wuzapi-biblioteca' || github.head_ref == 'qa/status-wuzapi-miniaturas' || github.head_ref == 'qa/status-wuzapi-pacote-vps1')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'release/chatbotflex-dc315db4-1212' || github.head_ref == 'qa/qr-png-ce60d8e8' || github.head_ref == 'qa/voltar-plataforma-empresa-suspensa' || github.head_ref == 'qa/controle-recebimento-grupos' || github.head_ref == 'qa/grupos-e-autor-agendamento' || github.head_ref == 'qa/status-wuzapi-sobre-60ac96e' || github.head_ref == 'qa/status-wuzapi-biblioteca' || github.head_ref == 'qa/status-wuzapi-miniaturas' || github.head_ref == 'qa/status-wuzapi-pacote-vps1' || github.head_ref == 'qa/status-biblioteca-canonica-1712')
         with:
           name: chatbotflex-frontend-${{ github.event.pull_request.head.sha }}
           path: |
