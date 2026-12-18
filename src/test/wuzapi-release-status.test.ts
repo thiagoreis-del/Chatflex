@@ -54,3 +54,22 @@ it("shows only confirmed WuzAPI reports with a valid unexpired timestamp as acti
   expect(statusPublicationState({ status: "scheduled", expiresAt }, now).onAir).toBe(false);
   expect(statusPublicationState({ status: "accepted", expiresAt: null }, now).onAir).toBe(false);
 });
+
+it("recognizes only the selected connection with the canonical WuzAPI capability", async () => {
+  const { isReleaseStatusCapability } = await import("@/modules/whatsapp/status");
+  const scope = { connectionId: 7, provider: "wuzapi" };
+  expect(isReleaseStatusCapability({ ...scope, publishMode: "wuzapi_native_photo" }, 7)).toBe(true);
+  expect(isReleaseStatusCapability({ ...scope, publishMode: "native_endpoint_pending" }, 7)).toBe(
+    true,
+  );
+  expect(isReleaseStatusCapability({ ...scope, publishMode: "native" }, 7)).toBe(false);
+  expect(isReleaseStatusCapability({ ...scope, publishMode: "wuzapi_native_photo" }, 9)).toBe(
+    false,
+  );
+  expect(
+    isReleaseStatusCapability(
+      { ...scope, provider: "baileys", publishMode: "wuzapi_native_photo" },
+      7,
+    ),
+  ).toBe(false);
+});

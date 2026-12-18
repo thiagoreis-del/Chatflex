@@ -46,6 +46,7 @@
     "noConnected": "Nenhuma conexão WhatsApp por QR Code disponível para publicar.",
     "loadingConnections": "Buscando conexões…",
     "retryConnections": "Tentar carregar as conexões novamente",
+    "nativeAudienceConsent": "Publicar para o público definido na privacidade do Status desta conexão do WhatsApp.",
     "automaticAudience": "Público automático com os contatos elegíveis deste número, conforme a privacidade do Status no WhatsApp.",
     "invalidAudience": "Este número não tem contatos vinculados disponíveis no WhatsApp.",
     "audienceUnavailable": "O WhatsApp não conseguiu verificar o público agora.",

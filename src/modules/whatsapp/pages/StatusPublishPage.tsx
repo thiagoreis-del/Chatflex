@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CalendarClock, Plus, Send, X } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import {
   isStatusConnection,
   isNativeStatusConnection,
   nativeStatusCapabilityQuery,
+  isReleaseStatusCapability,
   localStatusDay,
   mergeStatusFiles,
   publishStatusBatch,
@@ -66,7 +67,14 @@ function StatusWorkspace() {
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
-  const qaConnections = qaStatusCandidates(origin, connections.data ?? []);
+  const qaCandidates = qaStatusCandidates(origin, connections.data ?? []);
+  const qaCapabilities = useQueries({
+    queries: qaCandidates.map(({ id }) => nativeStatusCapabilityQuery(id, true)),
+  });
+  // On the same preview URL, keep the restricted pilot only for the legacy provider contract.
+  const qaConnections = qaCandidates.filter(
+    ({ id }, index) => !isReleaseStatusCapability(qaCapabilities[index]?.data, id),
+  );
   const qaIds = new Set(qaConnections.map(({ id }) => id));
   const available = (connections.data ?? []).filter(
     (item) => isStatusConnection(item) || (isNativeStatusConnection(item) && !qaIds.has(item.id)),
@@ -285,7 +293,7 @@ function StatusWorkspace() {
               disabled={busy}
               onChange={(event) => setConsentId(event.target.checked ? connection.id : null)}
             />
-            Publicar para a lista explícita configurada na privacidade do meu WhatsApp.
+            {t("status.nativeAudienceConsent")}
           </label>
         )}
         {scheduled && (
