@@ -83,6 +83,17 @@ export function isStatusConnection(connection: WhatsAppConnection) {
 export const isNativeStatusConnection = (connection: WhatsAppConnection) =>
   connection.channel === "whatsapp" && connection.provider?.toLowerCase() === "wuzapi";
 
+export function isReleaseStatusCapability(value: unknown, connectionId: number) {
+  if (!value || typeof value !== "object") return false;
+  const proof = value as Record<string, unknown>;
+  return (
+    proof["connectionId"] === connectionId &&
+    proof["provider"] === "wuzapi" &&
+    (proof["publishMode"] === "wuzapi_native_photo" ||
+      proof["publishMode"] === "native_endpoint_pending")
+  );
+}
+
 export function nativeStatusCapabilityQuery(whatsappId: number, enabled: boolean) {
   return queryOptions({
     queryKey: ["whatsapp", "native-status-capability", whatsappId],
