@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { connectionsQuery } from "@/modules/whatsapp/api";
+import { senderConnectionsQuery } from "@/modules/whatsapp/api";
 import { sessionCacheScope, ticketKeys } from "@/shared/api/query-keys";
 import { createTicket, ticketsQuery } from "../api";
 import { connectedSenders, isSameSendCompany, matchesSenderTicket } from "../send-connection";
@@ -38,13 +38,7 @@ export function TicketSendConnection({
   const currentId = ticket.whatsapp?.id;
   const inScope =
     String(scopeCompany) === companyId && isSameSendCompany(ticket, companyId) && !!currentId;
-  const connectionOptions = connectionsQuery();
-  const connections = useQuery({
-    ...connectionOptions,
-    queryKey: [...connectionOptions.queryKey, companyId, userId],
-    enabled: inScope,
-    staleTime: 0,
-  });
+  const connections = useQuery({ ...senderConnectionsQuery(), enabled: inScope, staleTime: 0 });
   const alternatives = connectedSenders(connections.data ?? []).filter((c) => c.id !== currentId);
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState("");
