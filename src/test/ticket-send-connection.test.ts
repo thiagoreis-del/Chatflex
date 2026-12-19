@@ -55,7 +55,7 @@ describe("escolha do remetente WhatsApp", () => {
     expect(matchesSenderTicket(ticket, 20, "3", 2)).toBe(false);
     expect(matchesSenderTicket(ticket, 17, "3", 1)).toBe(false);
     expect(matchesSenderTicket({ ...ticket, status: "closed" }, 17, "3", 2)).toBe(false);
-    expect(matchesSenderTicket({ ...ticket, companyId: undefined }, 17, "3", 2)).toBe(false);
+    expect(matchesSenderTicket({ ...ticket, companyId: null }, 17, "3", 2)).toBe(false);
     expect(matchesSenderTicket({ ...ticket, isGroup: true }, 17, "3", 2)).toBe(false);
   });
 });
