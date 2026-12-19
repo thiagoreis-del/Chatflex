@@ -12,6 +12,8 @@ export interface TicketContact {
 
 export interface Ticket {
   id: number;
+  companyId?: number | string | null;
+  company?: { id: number | string; name: string } | null;
   status: TicketStatus;
   lastMessage: string;
   createdAt?: string;
