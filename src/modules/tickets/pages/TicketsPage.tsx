@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ticketCompanyIdentity } from "../ticket-company";
 import { messageDateLabel, messageDayKey, startsMessageDay } from "../message-date";
 import { useFallbackInterval, useMessagesRealtime, useTicketsRealtime } from "../realtime";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRightLeft,
+  Building2,
   Camera,
   Check,
   CheckCheck,
@@ -204,6 +206,32 @@ const displayBody = (
     return "";
   return m.fromMe && !m.isPrivate ? stripSignature(m.body) : m.body;
 };
+
+function TicketCompanyBadge({
+  ticket,
+  viewer,
+}: {
+  ticket: Parameters<typeof ticketCompanyIdentity>[0];
+  viewer?: Parameters<typeof ticketCompanyIdentity>[1];
+}) {
+  const { t } = useTranslation("tickets");
+  const company = ticketCompanyIdentity(ticket, viewer);
+  const name =
+    company.name ??
+    (company.id
+      ? `#${company.id}`
+      : t("context.unknownCompany", { defaultValue: "não identificada" }));
+  const label = `${t("context.company")}: ${name}`;
+  return (
+    <span
+      className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-foreground"
+      title={label}
+    >
+      <Building2 className="size-3 shrink-0 text-primary" aria-hidden="true" />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
 
 export function TicketsPage() {
   const { t } = useTranslation("tickets");
@@ -736,6 +764,9 @@ export function TicketsPage() {
                                 {time(tk.updatedAt)}
                               </span>
                             </div>
+                            <div className="mt-1 min-w-0">
+                              <TicketCompanyBadge ticket={tk} viewer={session.user} />
+                            </div>
                             <div className="mt-0.5 flex items-center justify-between gap-2">
                               <span
                                 className={cn(
@@ -779,6 +810,7 @@ export function TicketsPage() {
                               <span className="inline-flex max-w-[45%] items-center gap-1 truncate rounded-md bg-muted px-1.5 py-px text-[10px] text-muted-foreground">
                                 <Smartphone className="size-2.5 shrink-0" />
                                 <span className="truncate">
+                                  {t("context.connection", { defaultValue: "Conexão" })}:{" "}
                                   {tk.whatsapp?.name ?? t("unknownOrigin")}
                                 </span>
                               </span>
@@ -1698,14 +1730,10 @@ function Conversation({
                 )}
               </span>
             )}
-            {session.user?.companyName && (
-              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground">
-                {t("context.company")}:{" "}
-                <span className="font-medium text-foreground">{session.user.companyName}</span>
-              </span>
-            )}
+            <TicketCompanyBadge ticket={ticket} viewer={session.user} />
             <span className="shrink-0 rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-              {t("origin")}: {ticket.whatsapp?.name ?? t("unknownOrigin")}
+              {t("context.connection", { defaultValue: "Conexão" })}:{" "}
+              {ticket.whatsapp?.name ?? t("unknownOrigin")}
               {ticket.whatsapp?.number ? ` · +${ticket.whatsapp.number}` : ""}
             </span>
             <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground">
