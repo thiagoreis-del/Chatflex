@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { contactsQuery } from "@/modules/contacts/api";
 import { contactInitials, contactPhotoUrl } from "@/modules/contacts/contact-photo";
-import { connectionsQuery } from "@/modules/whatsapp/api";
+import { senderConnectionsQuery } from "@/modules/whatsapp/api";
 import { sessionCacheScope, ticketKeys } from "@/shared/api/query-keys";
 import { createTicket } from "../api";
 import { connectedSenders, matchesSenderTicket, selectedSender } from "../send-connection";
@@ -39,12 +39,7 @@ export function NewTicketSuggestions({
     enabled,
   });
   const [companyId, actorId] = sessionCacheScope();
-  const options = connectionsQuery();
-  const connections = useQuery({
-    ...options,
-    queryKey: [...options.queryKey, companyId, actorId],
-    enabled,
-  });
+  const connections = useQuery({ ...senderConnectionsQuery(), enabled });
   const all = connections.data ?? [];
   const list = connectedSenders(all);
   const [whatsappId, setWhatsappId] = useState<string>("");
