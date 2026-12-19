@@ -124,6 +124,7 @@ import { parseLocation, locationText } from "../location";
 import { parseAdvertisement } from "../advertisement";
 import { ticketAdvertisement } from "../advertisement-origin";
 import { useAdvertisementOrigins } from "../use-advertisement-origins";
+import { TicketSendConnection } from "../components/TicketSendConnection";
 import { NewTicketSuggestions } from "../components/NewTicketSuggestions";
 import { sortByRecent, ticketMatchesSearch } from "../search-order";
 import { AudioRecorder } from "../components/AudioRecorder";
@@ -2427,6 +2428,16 @@ function Conversation({
                 }}
               />
             </Suspense>
+          )}
+          {!isPrivate && (
+            <TicketSendConnection
+              ticket={ticket}
+              companyId={companyId}
+              disabled={send.isPending || sendGif.isPending || files.length > 0 || !!replyTo}
+              hasDraft={!!text.trim()}
+              onOpening={() => saveDraft(companyId, ticket.id, text)}
+              onOpened={onConversationStarted}
+            />
           )}
           {isAdmin && (companyUsers.data?.length ?? 0) > 0 && (
             <div className="mb-2 flex min-w-0 flex-wrap items-center gap-2">

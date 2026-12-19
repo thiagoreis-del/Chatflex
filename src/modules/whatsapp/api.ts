@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/client";
-import { whatsappKeys } from "@/shared/api/query-keys";
+import { sessionCacheScope, whatsappKeys } from "@/shared/api/query-keys";
 import { whatsappEndpoints as ep } from "@/shared/config/endpoints";
 import type { MetaOAuthStart, WhatsAppConnection, WhatsAppInput } from "./types";
 
@@ -23,6 +23,14 @@ export function normalizeConnectionsResponse(value: unknown): WhatsAppConnection
 export const connectionsQuery = () =>
   queryOptions({
     queryKey: whatsappKeys.list(),
+    queryFn: async ({ signal }) =>
+      normalizeConnectionsResponse(await apiRequest<unknown>(ep.list, { signal })),
+  });
+
+/** Cache de opções de envio particionado por empresa e usuário da sessão. */
+export const senderConnectionsQuery = () =>
+  queryOptions({
+    queryKey: [...whatsappKeys.list(), ...sessionCacheScope()] as const,
     queryFn: async ({ signal }) =>
       normalizeConnectionsResponse(await apiRequest<unknown>(ep.list, { signal })),
   });
